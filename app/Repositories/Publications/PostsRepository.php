@@ -24,7 +24,7 @@ final class PostsRepository extends Repository
         $this->director->startTempFilter()
             ->addPostSelectTemp()
             ->addViewerTemp($criteria->viewerId)
-            ->addActiveTempFilter();
+            ->addActiveTempFilter($criteria->filters->includeTombstones);
             
         $filters = $criteria->filters;
 

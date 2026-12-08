@@ -2,6 +2,7 @@ import { t } from '../../core/i18n.js';
 import { headers as csrfHeaders, token as csrfToken } from '../../core/csrf.js';
 import { notify } from '../../core/toast.js';
 import { formatDate as fcFormatDate } from '../../core/format.js';
+import { setLikedUI, applyLikedState } from '../../core/likes.js';
 
 const fcUsers = window.LoreUsers || {
   remember: () => 0,
@@ -30,19 +31,6 @@ function likeIdOf(btn) {
   if (btn.dataset.likeId) return Number(btn.dataset.likeId);
   const card = btn.closest('.card-feed');
   return card ? Number(card.dataset.postId) : 0;
-}
-
-function setLikedUI(btn, liked) {
-  btn.classList.toggle('is-liked', liked);
-  btn.setAttribute('aria-pressed', String(liked));
-  btn.dataset.liked = liked ? '1' : '0';
-}
-
-function applyLikedState(root) {
-  (root || document).querySelectorAll('[data-like-btn]').forEach((btn) => {
-    if (btn.dataset.liked === undefined) return;
-    setLikedUI(btn, btn.dataset.liked === '1');
-  });
 }
 
 async function sendLike(id, liked) {
@@ -382,6 +370,7 @@ function fcCommentNode(item) {
     date: fcFormatDate(item.createdAt),
     likes: item.likesCount || 0,
     liked: !!item.isLiked,
+    deleted: !!item.isDeleted,
     replies: 0,
   });
 }
@@ -397,6 +386,7 @@ async function fcLoadChildren(card, node, page) {
     page: '1',
     ps: String(FC_REPLY_PAGE_SIZE),
     include: 'creator',
+    tombstones: '1',
   });
 
   let data = null;
@@ -451,6 +441,7 @@ async function fcLoad(card) {
     page: String(page),
     ps: String(FEED_COMMENTS.pageSize),
     include: 'creator',
+    tombstones: '1',
   });
   const url = `${FEED_COMMENTS.url}?${params}`;
 

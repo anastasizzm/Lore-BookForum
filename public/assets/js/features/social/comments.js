@@ -7,6 +7,7 @@ import { describe } from '../../core/errors.js';
 import { fromPayload } from '../../core/errors.js';
 import { get as apiGet, post as apiPost, del as apiDel } from '../../core/http.js';
 import { LIMITS, REPLY_PAGE_SIZE } from '../../core/constants.js';
+import { setLikedUI } from '../../core/likes.js';
 
 (function () {
   var API_POSTS = '/api/posts';
@@ -85,6 +86,58 @@ import { LIMITS, REPLY_PAGE_SIZE } from '../../core/constants.js';
       : t('js.view_n_replies', { n: n });
   }
 
+  /**
+   * Ближайший «владелец» меню: ответ, комментарий/пост карточки.
+   * Нужен, чтобы отличать собственное меню узла от меню вложенных ответов.
+   */
+  function ownerOf(wrap) {
+    return wrap
+      ? wrap.closest('.comment-reply, [data-comment-id], .card-feed, .comment-card')
+      : null;
+  }
+
+  /**
+   * Собственные элементы узла, без всего, что лежит в его ответах:
+   * у удалённого комментария ответы остаются интерактивными.
+   */
+  function ownControls(node) {
+    var list = one('[data-replies]', node);
+    var all = node.querySelectorAll(
+      '[data-like-btn], [data-reply-toggle], [data-c-menu-wrap],' +
+      ' [data-reply-form], .comment-card__footer'
+    );
+    return Array.prototype.filter.call(all, function (el) {
+      return !(list && list.contains(el));
+    });
+  }
+
+  /**
+   * «Надгробие» удалённого комментария/ответа: локализованная заглушка
+   * вместо текста, собственные действия (лайк/ответ/меню/дата) скрыты,
+   * но ответы под комментарием остаются видимыми и рабочими.
+   * Кнопку раскрытия ответов не трогаем — её состояние выставляет
+   * вызывающий код (commentNode/markDeleted).
+   */
+  function applyTombstone(node) {
+    if (!node) return;
+    node.dataset.deleted = '1';
+    node.classList.add('is-deleted');
+
+    each(ownControls(node), function (el) { el.hidden = true; });
+
+    var textEl = one('[data-c-text]', node) || one('.comment-reply__text', node);
+    if (textEl) {
+      textEl.textContent = t('js.comment_deleted');
+      textEl.classList.add('comment-card__text--deleted');
+    }
+
+    // На удалённый комментарий больше не ответить: прячем Reply-кнопки
+    // и формы во всём треде, включая сохранённые ответы.
+    each(node.querySelectorAll('[data-reply-toggle], [data-reply-form]'), function (el) {
+      el.hidden = true;
+    });
+  }
+
   function commentNode(data) {
     var tpl = document.getElementById('comment-card-template');
     if (!tpl) return null;
@@ -112,8 +165,7 @@ import { LIMITS, REPLY_PAGE_SIZE } from '../../core/constants.js';
         likeBtn.dataset.likeId = String(Number(data.id));
         var cnt = one('[data-like-count]', likeBtn);
         if (cnt) cnt.textContent = String(Number(data.likes) || 0);
-        likeBtn.dataset.liked = data.liked ? '1' : '0';
-        if (typeof window.setLikedUI === 'function') window.setLikedUI(likeBtn, !!data.liked);
+        setLikedUI(likeBtn, !!data.liked);
       } else {
         likeBtn.remove();
       }
@@ -128,6 +180,7 @@ import { LIMITS, REPLY_PAGE_SIZE } from '../../core/constants.js';
     }
 
     syncOwnMenu(node, data.authorId);
+    if (data.deleted) applyTombstone(node);
     return node;
   }
 
@@ -158,14 +211,14 @@ import { LIMITS, REPLY_PAGE_SIZE } from '../../core/constants.js';
         likeBtn.dataset.likeId = String(Number(data.id));
         var cnt = one('[data-like-count]', likeBtn);
         if (cnt) cnt.textContent = String(Number(data.likes) || 0);
-        likeBtn.dataset.liked = data.liked ? '1' : '0';
-        if (typeof window.setLikedUI === 'function') window.setLikedUI(likeBtn, !!data.liked);
+        setLikedUI(likeBtn, !!data.liked);
       } else {
         likeBtn.remove();
       }
     }
 
     syncOwnMenu(node, data.authorId);
+    if (data.deleted) applyTombstone(node);
     return node;
   }
 
@@ -224,10 +277,11 @@ import { LIMITS, REPLY_PAGE_SIZE } from '../../core/constants.js';
     var own = !!(Number(authorId) && Number(authorId) === myId());
     var del = one('[data-c-delete]', wrap);
     if (del) del.hidden = !own;
-    // В меню только «Удалить» (жалоб в UI нет, B-10),
-    // поэтому не-автору показывать пустой дропдаун незачем.
-    var node = wrap.closest('[data-deleted]');
-    wrap.hidden = !!node || !own;
+    // Меню показываем только автору И только у живого узла: у удалённого
+    // комментария меню скрыто, но у его ответов остаётся своим.
+    var owner = ownerOf(wrap);
+    var deleted = !!(owner && owner.dataset && owner.dataset.deleted === '1');
+    wrap.hidden = deleted || !own;
   }
 
   function syncOwnMenu(node, authorId) {
@@ -294,7 +348,16 @@ import { LIMITS, REPLY_PAGE_SIZE } from '../../core/constants.js';
     var node = replyNode(data);
     if (!list || !node) return null;
     list.appendChild(node);
-    if (card && card.dataset) card.dataset.repliesCount = String(list.children.length);
+    if (card && card.dataset) {
+      card.dataset.repliesCount = String(list.children.length);
+      // Ответы под удалённым комментарием остаются, но отвечать в мёртвый
+      // тред нельзя: у только что добавленного ответа прячем Reply.
+      if (card.dataset.deleted === '1') {
+        each(node.querySelectorAll('[data-reply-toggle], [data-reply-form]'), function (el) {
+          el.hidden = true;
+        });
+      }
+    }
     return node;
   }
 
@@ -308,7 +371,8 @@ import { LIMITS, REPLY_PAGE_SIZE } from '../../core/constants.js';
       parent: String(commentId),
       page: '1',
       ps: String(REPLY_PAGE_SIZE),
-      include: 'creator'
+      include: 'creator',
+      tombstones: '1'
     });
 
     try {
@@ -340,7 +404,8 @@ import { LIMITS, REPLY_PAGE_SIZE } from '../../core/constants.js';
           text: item.content || '',
           date: formatDate(item.createdAt),
           likes: item.likesCount || 0,
-          liked: !!item.isLiked
+          liked: !!item.isLiked,
+          deleted: !!item.isDeleted
         });
       });
 
@@ -480,19 +545,7 @@ import { LIMITS, REPLY_PAGE_SIZE } from '../../core/constants.js';
 
   function markDeleted(node) {
     if (!node) return;
-    node.dataset.deleted = '1';
-    node.classList.add('is-deleted');
-
-    each(node.querySelectorAll(
-      '[data-like-btn], [data-reply-toggle], [data-c-menu-wrap], [data-replies-toggle],' +
-      ' [data-reply-form], [data-replies], .comment-card__footer'
-    ), function (el) { el.hidden = true; });
-
-    var textEl = one('[data-c-text]', node) || one('.comment-reply__text', node);
-    if (textEl) {
-      textEl.textContent = t('js.comment_deleted');
-      textEl.classList.add('comment-card__text--deleted');
-    }
+    applyTombstone(node);
   }
 
   document.addEventListener('click', async function (e) {

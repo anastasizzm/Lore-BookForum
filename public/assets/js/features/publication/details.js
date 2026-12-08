@@ -3,6 +3,7 @@
 import { t } from '../../core/i18n.js';
 import { formatDate, initials as initialsOf } from '../../core/format.js';
 import { fromPayload } from '../../core/errors.js';
+import { setLikedUI, applyLikedState } from '../../core/likes.js';
 
 (function () {
   // Start / Resume / Read again (RD-02, RD-03).
@@ -327,9 +328,9 @@ import { fromPayload } from '../../core/errors.js';
         likeBtn.dataset.likeId = String(Number(data.id));
         var cnt = one('[data-like-count]', likeBtn);
         if (cnt) cnt.textContent = String(Number(data.likes) || 0);
+        setLikedUI(likeBtn, !!data.liked);
       } else { likeBtn.remove(); }
     }
-    if (likeBtn && typeof setLikedUI === 'function') setLikedUI(likeBtn, !!data.liked);
     return node;
   }
 
@@ -364,7 +365,8 @@ import { fromPayload } from '../../core/errors.js';
       publication: String(pubId),
       page: String(page || 1),
       ps: String(PAGE_SIZE),
-      include: 'creator'
+      include: 'creator',
+      tombstones: '1'
     });
 
     try {
@@ -413,6 +415,7 @@ import { fromPayload } from '../../core/errors.js';
           date: formatDate(item.createdAt),
           likes: item.likesCount || 0,
           liked: !!item.isLiked,
+          deleted: !!item.isDeleted,
           replies: Number(item.commentsCount) || 0
         }, false);
       });
@@ -531,7 +534,7 @@ import { fromPayload } from '../../core/errors.js';
         }
 
         if (!data) window.setTimeout(function () { loadComments(1, false); }, 700);
-        if (typeof applyLikedState === 'function') applyLikedState(document);
+        applyLikedState(document);
         return;
       }
 
@@ -600,10 +603,25 @@ import { fromPayload } from '../../core/errors.js';
     var tpl = document.getElementById('reply-template');
     if (!tpl) return null;
     var node = tpl.content.firstElementChild.cloneNode(true);
+    if (data.id != null && Number(data.id)) node.dataset.replyId = String(Number(data.id));
     var author = one('.comment-reply__author', node);
     Users.renderAuthor(author, data.author, data.authorId, data.authorUsername);
     Users.renderText(one('.comment-reply__text', node), data.text || '');
     fillAvatar(one('.avatar', node), data.initials, data.avatar || '');
+    var date = one('[data-reply-date]', node);
+    if (date) date.textContent = data.date || '';
+    if (data.authorUsername) node.dataset.authorUsername = data.authorUsername;
+    if (data.authorId) node.dataset.authorId = String(Number(data.authorId));
+
+    var likeBtn = one('[data-like-btn]', node);
+    if (likeBtn) {
+      if (Number(data.id)) {
+        likeBtn.dataset.likeId = String(Number(data.id));
+        var cnt = one('[data-like-count]', likeBtn);
+        if (cnt) cnt.textContent = String(Number(data.likes) || 0);
+        setLikedUI(likeBtn, !!data.liked);
+      } else { likeBtn.remove(); }
+    }
     return node;
   }
 
@@ -622,7 +640,8 @@ import { fromPayload } from '../../core/errors.js';
     var commentId = Number((card && card.dataset.commentId) || 0);
     if (!commentId) return;
     var params = new URLSearchParams({
-      parent: String(commentId), page: '1', ps: String(REPLY_PAGE_SIZE), include: 'creator'
+      parent: String(commentId), page: '1', ps: String(REPLY_PAGE_SIZE), include: 'creator',
+      tombstones: '1'
     });
 
     try {
@@ -646,13 +665,17 @@ import { fromPayload } from '../../core/errors.js';
       list.replaceChildren();
       items.slice().reverse().forEach(function (item) {
         appendReply(card, {
+          id: item.id,
           author: (item.creator && (item.creator.username || item.creator.name)) || '',
           authorId: item.creator && item.creator.id,
           authorUsername: (item.creator && item.creator.username) || '',
           initials: initialsOf(item.creator),
           avatar: avatarOf(item.creator),
           text: item.content || '',
-          date: formatDate(item.createdAt)
+          date: formatDate(item.createdAt),
+          likes: item.likesCount || 0,
+          liked: !!item.isLiked,
+          deleted: !!item.isDeleted
         });
       });
     } catch (err) {

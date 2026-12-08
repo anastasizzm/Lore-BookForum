@@ -51,15 +51,20 @@ final readonly class Post extends Dto
 
     public function toArray() : array
     {
+        $deleted = $this->deletedAt !== null;
+
         return [
             'id' => $this->id,
-            'content' => $this->content,
+            // У удалённого комментария текст не отдаём даже автору:
+            // клиент рисует локализованную заглушку.
+            'content' => $deleted ? '' : $this->content,
             'likesCount' => $this->likesCount,
             'commentsCount' => $this->commentsCount,
             'creatorId' => $this->creatorId,
             'publicationId' => $this->publicationId,
             'createdAt' => $this->createdAt,
             'deletedAt' => $this->deletedAt,
+            'isDeleted' => $deleted,
             'creator' => $this->creator,
             'publication' => $this->publication,
         ];

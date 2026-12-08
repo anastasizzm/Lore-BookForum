@@ -77,10 +77,23 @@ final class PostsScriptDirector extends ScriptDirector
         return $this;
     }
 
-    public function addActiveTempFilter() : self 
+    public function addActiveTempFilter(bool $includeTombstones = false) : self
     {
         if (!$this->isTempStarted()) $this->startTempFilter();
-        $this->tempBuilder->addWhere("comments.is_active");
+        if ($includeTombstones) {
+            // Удалённый комментарий без ответов не нужен, но «надгробие»
+            // с живыми ответами обязано вернуться, иначе тред исчезает.
+            $this->tempBuilder->addWhere(
+                "(comments.is_active OR EXISTS (
+                    SELECT 1
+                    FROM comments replies
+                    WHERE replies.parent_id = comments.id
+                      AND replies.is_active
+                ))"
+            );
+        } else {
+            $this->tempBuilder->addWhere("comments.is_active");
+        }
         return $this;
     }
 
