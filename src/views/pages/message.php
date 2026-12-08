@@ -66,5 +66,5 @@ $showResend = empty($statusCode) && $isRegisterMessage;
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-  <script src="/assets/js/verify-result.js"></script>
+  <script type="module" src="<?= $view->asset('js/features/auth/verify-result.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

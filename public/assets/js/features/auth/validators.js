@@ -38,3 +38,6 @@ const LoreValidators = {
     );
   },
 };
+
+export { LoreValidators };
+if (typeof window !== 'undefined') window.LoreValidators = LoreValidators;

@@ -2,7 +2,7 @@
 /**
  * rights-modal — плашка публикации книги с выбором прав.
  *
- * Использование (общая для двух страниц, см. JS public/assets/js/rights-modal.js):
+ * Использование (общая для двух страниц, см. JS public/assets/js/features/publication/rights-modal.js):
  *   1. Книжная форма (book-form): открытие программно после УСПЕХА публикации —
  *      RightsModal.open({ mode: 'after-publish', bookId, redirect }).
  *   2. Страница книги (book-details): кнопка «Опубликовать книгу» у черновика

@@ -1,57 +1,34 @@
+import { t } from '../../core/i18n.js';
+import { esc as escapeHtml } from '../../core/dom.js';
+import { formatYear, formatDate, initials as initialsOf } from '../../core/format.js';
+import { notify } from '../../core/toast.js';
+import { describe } from '../../core/errors.js';
+import { get } from '../../core/http.js';
+import { items as extractItems } from '../../core/api.js';
+
 (function () {
   'use strict';
 
-  var t = function (key, params) {
-    return window.LoreI18n ? LoreI18n.t(key, params) : key;
-  };
-
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  function extractItems(data) {
-    if (!data) return [];
-    if (Array.isArray(data)) return data;
-    if (Array.isArray(data.items)) return data.items;
-    return [];
-  }
-
-  function formatYear(value) {
-    if (!value) return '';
-    if (typeof value === 'object' && value.date) return String(value.date).slice(0, 4);
-    return String(value).slice(0, 4);
-  }
-
   async function fetchAll(userId) {
     var include = 'creator';
+
+    function load(resource) {
+      return get(resource + '?creator=' + encodeURIComponent(userId) + '&include=' + include)
+        .then(function (r) {
+          if (r.ok && !/^\s*</.test(r.raw)) return r.data;
+          notify(describe(r, t('errors.common.publications_load_failed')));
+          return null;
+        });
+    }
+
     var responses = await Promise.all([
-      fetch('/api/books?creator=' + encodeURIComponent(userId) + '&include=' + include, {
-        headers: { 'Accept': 'application/json' }, credentials: 'same-origin',
-      }).then(function (r) {
-        if (r.ok) return r.json();
-        if (window.Messages) window.Messages.fail(r, t('errors.common.publications_load_failed'));
-        return null;
-      }).catch(function () {
-        if (window.Messages) window.Messages.show(t('errors.common.network_error'), { type: 'error' });
-        return null;
-      }),
-      fetch('/api/articles?creator=' + encodeURIComponent(userId) + '&include=' + include, {
-        headers: { 'Accept': 'application/json' }, credentials: 'same-origin',
-      }).then(function (r) {
-        if (r.ok) return r.json();
-        if (window.Messages) window.Messages.fail(r, t('errors.common.publications_load_failed'));
-        return null;
-      }).catch(function () {
-        if (window.Messages) window.Messages.show(t('errors.common.network_error'), { type: 'error' });
-        return null;
-      }),
+      load('/api/books'),
+      load('/api/articles'),
     ]);
 
     var anyOk  = responses.some(function (r) { return r !== null; });
-    var books    = extractItems(responses[0]).map(function (i) { return { item: i, type: 'book' }; });
-    var articles = extractItems(responses[1]).map(function (i) { return { item: i, type: 'article' }; });
+    var books    = (extractItems(responses[0]) || []).map(function (i) { return { item: i, type: 'book' }; });
+    var articles = (extractItems(responses[1]) || []).map(function (i) { return { item: i, type: 'article' }; });
     var all = books.concat(articles);
 
     all.sort(function (a, b) {
@@ -139,25 +116,6 @@
 (function () {
   'use strict';
 
-  var t = function (key, params) {
-    return window.LoreI18n ? LoreI18n.t(key, params) : key;
-  };
-
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function formatDate(value) {
-    var raw = (value && typeof value === 'object') ? (value.date || '') : String(value || '');
-    var m = /(\d{4})-(\d{2})-(\d{2})/.exec(raw);
-    return m ? m[3] + '.' + m[2] + '.' + m[1] : '';
-  }
-
   function emptyText(text) {
     return '<p class="profile-sidebar-box__text profile-sidebar-box__text--muted">' +
       escapeHtml(text) + '</p>';
@@ -186,14 +144,6 @@
       return;
     }
     el.appendChild(span);
-  }
-
-  function initialsOf(user) {
-    var n = String((user && user.name) || '').trim();
-    var s = String((user && user.surname) || '').trim();
-    var v = (n.charAt(0) + s.charAt(0)).toUpperCase();
-    if (!v) v = String((user && user.username) || '').trim().charAt(0).toUpperCase() || '?';
-    return v;
   }
 
   var LIKE_SVG =
@@ -337,15 +287,12 @@
   }
 
   async function fetchPage(userId, page) {
-    var res = await fetch(postsUrl(userId, page), {
-      headers: { 'Accept': 'application/json' },
-      credentials: 'same-origin',
-    });
-    if (!res.ok) {
-      if (window.Messages) window.Messages.fail(res, t('errors.common.publications_load_failed'));
+    var result = await get(postsUrl(userId, page));
+    if (!result.ok || /^\s*</.test(result.raw)) {
+      notify(describe(result, t('errors.common.publications_load_failed')));
       return null;
     }
-    return res.json();
+    return result.data;
   }
 
   document.addEventListener('DOMContentLoaded', function () {

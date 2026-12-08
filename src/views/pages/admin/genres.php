@@ -4,7 +4,7 @@
  *
  * Данные: GET /api/additional/genres (list/retrieve), изменения —
  * POST/PUT/DELETE /api/additional/genres[/{id}], через dictApi
- * (public/assets/js/admin/features/dictionary/api.js). Эти же роуты
+ * (public/assets/js/features/admin/features/dictionary/api.js). Эти же роуты
  * существуют для categories и types. Режим mock остался только
  * аварийным fallback на случай сетевой ошибки/HTML вместо JSON.
  * Проверки прав — на бэке (403 при отсутствии manageAdditionals).
@@ -118,5 +118,5 @@ $adminBoot('dictionary', $serverItems);
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script type="module" src="<?= $view->asset('js/admin/main.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/features/admin/main.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

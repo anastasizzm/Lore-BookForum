@@ -1,9 +1,11 @@
 "use strict";
 
-function initRegisterPage() {
-  const t = (key, params) => window.LoreI18n ? LoreI18n.t(key, params) : key;
+import { t } from '../../core/i18n.js';
+import { LoreValidators } from './validators.js';
 
+function initRegisterPage() {
   const form = document.getElementById("registerForm");
+  if (!form) return;
   const email = document.getElementById("registerEmail");
   const username = document.getElementById("registerUsername");
   const name = document.getElementById("registerName");

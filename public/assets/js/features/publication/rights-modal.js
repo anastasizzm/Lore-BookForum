@@ -25,16 +25,11 @@
  * Использование из book-form.js: window.RightsModal.open({mode, bookId, redirect}).
  * Кнопка на book-details: <button data-rights-open data-book-id="N">.
  */
+import { t } from '../../core/i18n.js';
+import { csrfFetch } from '../../core/csrf.js';
+
 (function () {
   'use strict';
-
-  function t(key, params) {
-    return window.LoreI18n ? window.LoreI18n.t(key, params) : key;
-  }
-
-  var csrfFetch = (window.LoreCsrf && typeof window.LoreCsrf.fetch === 'function')
-    ? window.LoreCsrf.fetch
-    : function (url, opts) { return fetch(url, opts); };
 
   var state = {
     root: null,

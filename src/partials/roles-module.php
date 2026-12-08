@@ -21,7 +21,7 @@
  *   - src/partials/rights-modal.php          (книги, book-form + book-details);
  *   - src/partials/article-rights-dialog.php (статьи, article-form + article-details).
  *
- * Логика:  public/assets/js/roles-module.js  (window.LoreRoles)
+ * Логика:  public/assets/js/features/publication/roles.js  (window.LoreRoles)
  * Стили:   public/assets/css/roles-module.css
  *
  * ХОСТ вызывает при открытии диалога:

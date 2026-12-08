@@ -20,18 +20,11 @@
  *
  * Это ТОЛЬКО просмотр: управление ролями/людьми — отдельная задача UI.
  */
+import { t } from '../../core/i18n.js';
+import { esc } from '../../core/dom.js';
+
 (function () {
   'use strict';
-
-  function t(key, params) {
-    return window.LoreI18n ? window.LoreI18n.t(key, params) : key;
-  }
-
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
 
   /** Мок-данные: грузим, пока роуты /api/publications/{id}/roles|users нет. */
   var MOCK = {

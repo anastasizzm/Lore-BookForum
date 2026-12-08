@@ -816,27 +816,7 @@ if ($seoDescription === '') {
       $articlePayload,
       JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
   ) ?></script>
-  <!-- details-menu.js — меню «три точки» в шапке: открытие/закрытие +
-       удаление статьи (DELETE /api/articles/{id}, контракт — в partial) -->
-  <script src="/assets/js/details-menu.js"></script>
-  <!-- article-reader.js — модальный оверлей чтения standalone-статьи:
-       открывает статью по кнопке и подгружает текст из GET /api/articles/{id}/content. -->
-  <?php
-  $articleReaderJsFile = dirname(__DIR__, 4) . '/public/assets/js/article-reader.js';
-  $articleReaderJsUrl  = $view->asset('js/article-reader.js');
-  $articleReaderJsUrl .= (str_contains($articleReaderJsUrl, '?') ? '&' : '?')
-      . 'v=' . (@filemtime($articleReaderJsFile) ?: '1');
-  ?>
-  <script src="<?= $view->e($articleReaderJsUrl) ?>"></script>
-  <script src="/assets/js/publication-roles.js"></script>
-  <!-- article-publish.js — окно выбора прав при публикации статьи
-       (кнопка publish-bar у черновика, data-article-publish-open) -->
-  <script src="/assets/js/article-publish.js"></script>
-  <!-- roles-module.js — модуль «назначение ролей» (управляет окном
-       публикации: window.LoreRoles; подключается после article-publish.js) -->
-  <script src="/assets/js/roles-module.js" defer></script>
-  <!-- comments.js — общая структура комментариев (карточка, ответы, кнопки
-       Show more/less); book.js подключается после неё -->
-  <script src="/assets/js/comments.js"></script>
-  <script src="/assets/js/book.js"></script>
+  <!-- Вся клиентская логика страницы статьи (меню, читалка, роли,
+       публикация, комментарии) — в pages/article-details.js. -->
+  <script type="module" src="<?= $view->asset('js/pages/article-details.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

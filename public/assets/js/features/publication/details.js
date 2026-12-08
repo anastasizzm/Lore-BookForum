@@ -1,5 +1,9 @@
 "use strict";
 
+import { t } from '../../core/i18n.js';
+import { formatDate, initials as initialsOf } from '../../core/format.js';
+import { fromPayload } from '../../core/errors.js';
+
 (function () {
   // Start / Resume / Read again (RD-02, RD-03).
   var startReading = document.querySelector('[data-start-reading]');
@@ -235,10 +239,6 @@
 
   function one(sel, root) { return (root || document).querySelector(sel); }
 
-  var t = function (key, params) {
-    return window.LoreI18n ? LoreI18n.t(key, params) : key;
-  };
-
   function setMsg(el, text) {
     if (!el) return;
     var isError  = el.hasAttribute('data-comment-error') || el.hasAttribute('data-reply-error');
@@ -255,7 +255,7 @@
 
   function payloadError(data) {
     if (!data || typeof data !== 'object' || (!data.error && !data.errors)) return '';
-    return window.Messages ? window.Messages.fromPayload(data) : '';
+    return fromPayload(data);
   }
 
   function failureText(res, raw) {
@@ -271,24 +271,6 @@
       return t('errors.comments.unexpected_page_comment', { status: res.status });
     }
     return t('errors.comments.send_comment_failed', { status: res.status });
-  }
-
-  function formatDate(value) {
-    var raw = (value && typeof value === 'object' && !(value instanceof Date)) ? value.date : value;
-    if (raw instanceof Date) raw = raw.toISOString();
-    var m = /(\d{4})-(\d{2})-(\d{2})/.exec(String(raw || ''));
-    return m ? m[3] + '.' + m[2] + '.' + m[1] : '';
-  }
-
-  function initialsOf(user) {
-    var n = String((user && user.name) || '').trim();
-    var s = String((user && user.surname) || '').trim();
-    var v = (n.charAt(0) + s.charAt(0)).toUpperCase();
-    if (!v) {
-      var u = String((user && user.username) || '').trim();
-      v = u.charAt(0).toUpperCase() || '?';
-    }
-    return v;
   }
 
   function avatarOf(user) { return String((user && user.avatar) || ''); }

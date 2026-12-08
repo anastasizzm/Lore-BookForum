@@ -64,11 +64,9 @@ if ($cuInitials === '') {
 
 <?php $view->startBlock('head_extra'); ?>
   <link rel="stylesheet" href="/assets/css/pages/profile.css">
-  <!-- comments.js — общая структура комментариев (карточка, ответы, кнопки
-       Show more/less); нужна card-feed.js (defer в main.php), который вешает
-       комментарии под пост — карточки постов тут те же, что в ленте -->
-  <script src="<?= $view->asset('js/comments.js') ?>"></script>
-  <script src="/assets/js/profile.js" defer></script>
+  <!-- Профиль: карточки постов (comments.js + card-feed.js) и сайдбар
+       публикаций (features/profile/page.js). Порядок — в pages/profile.js. -->
+  <script type="module" src="<?= $view->asset('js/pages/profile.js') ?>"></script>
 <?php $view->endBlock('head_extra'); ?>
 
 <?php $view->startBlock('content'); ?>

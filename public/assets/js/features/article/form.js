@@ -2,6 +2,11 @@
  * article-form.js — страница создания / редактирования статьи
  * (src/views/pages/article/article-form.php).
  */
+import { t, withLang, locale } from '../../core/i18n.js';
+import { esc as escapeHtml, clamp, debounce } from '../../core/dom.js';
+import { notify } from '../../core/toast.js';
+import { csrfFetch } from '../../core/csrf.js';
+
 (function () {
   'use strict';
 
@@ -63,41 +68,8 @@
     return s && s.charAt(0) === '/' && s.charAt(1) !== '/' ? s : '';
   })();
 
-  function t(key, params) {
-    return window.LoreI18n ? window.LoreI18n.t(key, params) : key;
-  }
-
-  // Переход после сохранения без ?lang= сбрасывал язык — бэк определяет
-  // локаль по query, поэтому адрес прогоняем через LoreI18n.withLang.
-  function withLang(url) {
-    return window.LoreI18n && typeof window.LoreI18n.withLang === 'function'
-      ? window.LoreI18n.withLang(url)
-      : url;
-  }
-
-  function escapeHtml(s) { return Text ? Text.escapeHtml(s) : String(s); }
-  function clamp(n, min, max) { return Math.min(Math.max(n, min), max); }
-  function debounce(fn, ms) {
-    var timer;
-    return function () {
-      var args = arguments;
-      clearTimeout(timer);
-      timer = setTimeout(function () { fn.apply(null, args); }, ms);
-    };
-  }
   function $(sel, root) { return (root || form).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || form).querySelectorAll(sel)); }
-
-  function notify(text, type) {
-    if (window.Messages) window.Messages.show(text, { type: type || 'error' });
-    else console.warn(text);
-  }
-
-  function csrfFetch(url, opts) {
-    return (window.LoreCsrf && typeof window.LoreCsrf.fetch === 'function')
-      ? window.LoreCsrf.fetch(url, opts)
-      : fetch(url, opts);
-  }
 
   /** JSON-ответ API: { data, raw } (raw нужен для Messages.describe). */
   function readJson(response) {
@@ -442,7 +414,7 @@
 
   function fetchAll(url) {
     if (listCache[url]) return Promise.resolve(listCache[url]);
-    const lang = document.documentElement.lang || (window.LoreI18n ? window.LoreI18n.locale() : 'en');
+    const lang = document.documentElement.lang || locale();
     var all = [];
     var page = 1;
 

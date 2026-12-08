@@ -224,13 +224,9 @@ $richEditor = static function (
   <link rel="stylesheet" href="<?= $view->asset('css/modules/publication-roles.css') ?>">
   <!-- новое меню ролей (roles-module) внутри article-rights-dialog -->
   <link rel="stylesheet" href="<?= $view->asset('css/modules/roles-module.css') ?>">
-  <script src="<?= $view->asset('js/publication-roles.js') ?>" defer></script>
-  <script src="<?= $view->asset('js/article-publish.js') ?>" defer></script>
-  <script src="<?= $view->asset('js/roles-module.js') ?>" defer></script>
-  <script src="<?= $view->asset('js/article-text.js') ?>" defer></script>
-  <script src="<?= $view->asset('js/article-form.js') ?>" defer></script>
-  <!-- удаление статьи прямо с экрана редактирования -->
-  <script src="<?= $view->asset('js/details-menu.js') ?>" defer></script>
+  <!-- Форма статьи: article-text (UMD), окно публикации и модуль ролей,
+       затем сама форма. Порядок задаёт pages/article-form.js. -->
+  <script type="module" src="<?= $view->asset('js/pages/article-form.js') ?>"></script>
 <?php $view->endBlock('head_extra'); ?>
 
 <?php $view->startBlock('content'); ?>

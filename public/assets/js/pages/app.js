@@ -1,3 +1,12 @@
+import { t } from '../core/i18n.js';
+import { token as csrfToken } from '../core/csrf.js';
+import { notify as toast } from '../core/toast.js';
+import { describe } from '../core/errors.js';
+import { request as httpRequest } from '../core/http.js';
+import { updateSegmentIndicator } from '../features/lists/filters.js';
+import './fab.js';
+import './verify-banner.js';
+
 document.addEventListener('DOMContentLoaded', () => {
 
   // ===== 1. Filters panel: init state from ?f= flag on page load =====
@@ -226,31 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /* ===== Save book / article ===== */
 (function () {
-  var t = function (key, params) {
-    return window.LoreI18n ? LoreI18n.t(key, params) : key;
-  };
-
   var busy = new WeakSet();
-
-  function csrfValue() {
-    var fromCookie = window.LoreCsrf ? window.LoreCsrf.token() : '';
-    if (fromCookie) return fromCookie;
-    var el = document.querySelector('input[type="hidden"][name="_token"]');
-    return el ? el.value : '';
-  }
-
-  function toast(text) {
-    if (window.Messages) { window.Messages.show(text, { type: 'error' }); return; }
-    var el = document.createElement('div');
-    el.setAttribute('role', 'alert');
-    el.textContent = text;
-    el.style.cssText =
-      'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);' +
-      'background:#222;color:#fff;padding:10px 16px;border-radius:8px;' +
-      'font-size:14px;z-index:1000;max-width:90vw;';
-    document.body.appendChild(el);
-    setTimeout(function () { el.remove(); }, 3500);
-  }
 
   function setState(btn, saved, type) {
     btn.classList.toggle('is-active', saved);
@@ -285,31 +270,17 @@ document.addEventListener('DOMContentLoaded', () => {
     busy.add(btn);
     btn.disabled = true;
 
-    var headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
     var body = new URLSearchParams();
-    var token = csrfValue();
-    if (token) {
-      headers['X-CSRF-Token'] = token;
-      body.set('_token', token);
-    }
+    var token = csrfToken();
+    if (token) body.set('_token', token);
 
     var url = btn.dataset.saveUrl || ('/api/' + type + 's/' + id + '/save');
     var method = willSave ? 'POST' : 'DELETE';
 
     try {
-      var res = await fetch(url, {
-        method: method,
-        credentials: 'same-origin',
-        headers: headers,
-        body: body
-      });
+      var result = await httpRequest(method, url, { body: body });
 
-      var raw = '';
-      var data = null;
-      try { raw = await res.text(); data = raw ? JSON.parse(raw) : null; } catch (_) { data = null; }
-      var htmlBody = /^\s*</.test(raw);
-
-      if (res.ok && !htmlBody) {
+      if (result.ok && !/^\s*</.test(result.raw)) {
         bumpSavesCount(willSave ? 1 : -1);
         btn.dispatchEvent(new CustomEvent('save:changed', {
           bubbles: true,
@@ -321,10 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }));
       } else {
         setState(btn, wasSaved, type);
-        var fallbackMsg = t('errors.common.request_failed', { status: res.status });
-        toast(window.Messages
-          ? window.Messages.describe(res.status, data, raw, fallbackMsg)
-          : fallbackMsg);
+        toast(describe(result, t('errors.common.request_failed', { status: result.status })));
       }
     } catch (err) {
       setState(btn, wasSaved, type);
@@ -367,46 +335,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /* ===== Drafts: publish / delete ===== */
 (function () {
-  var t = function (key, params) {
-    return window.LoreI18n ? LoreI18n.t(key, params) : key;
-  };
-
   var busy = new WeakSet();
 
-  function csrfValue() {
-    var fromCookie = window.LoreCsrf ? window.LoreCsrf.token() : '';
-    if (fromCookie) return fromCookie;
-    var el = document.querySelector('input[type="hidden"][name="_token"]');
-    return el ? el.value : '';
-  }
-
-  function toast(text) {
-    if (window.Messages) { window.Messages.show(text, { type: 'error' }); return; }
-    var el = document.createElement('div');
-    el.setAttribute('role', 'alert');
-    el.textContent = text;
-    el.style.cssText =
-      'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);' +
-      'background:#222;color:#fff;padding:10px 16px;border-radius:8px;' +
-      'font-size:14px;z-index:1000;max-width:90vw;';
-    document.body.appendChild(el);
-    setTimeout(function () { el.remove(); }, 3500);
-  }
-
   function request(url, method) {
-    var headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
     var body = new URLSearchParams();
-    var token = csrfValue();
-    if (token) {
-      headers['X-CSRF-Token'] = token;
-      body.set('_token', token);
-    }
-    return fetch(url, {
-      method: method,
-      credentials: 'same-origin',
-      headers: headers,
-      body: body
-    });
+    var token = csrfToken();
+    if (token) body.set('_token', token);
+    return httpRequest(method, url, { body: body });
   }
 
   function dropCard(card) {
@@ -453,25 +388,16 @@ document.addEventListener('DOMContentLoaded', () => {
     card.classList.add('is-busy');
 
     try {
-      var res = await request(url, kind === 'delete' ? 'DELETE' : 'POST');
+      var result = await request(url, kind === 'delete' ? 'DELETE' : 'POST');
 
-      var raw = '';
-      try { raw = await res.text(); } catch (_) { raw = ''; }
-      var data = null;
-      try { data = raw ? JSON.parse(raw) : null; } catch (_) { data = null; }
-      var htmlBody = /^\s*</.test(raw);
-
-      if (res.ok && !htmlBody) {
+      if (result.ok && !/^\s*</.test(result.raw)) {
         dropCard(card);
         btn.dispatchEvent(new CustomEvent('draft:' + kind + 'ed', {
           bubbles: true,
           detail: { id: Number(card.dataset.draftId), type: card.dataset.draftType }
         }));
       } else {
-        var fallback = t('errors.common.request_failed', { status: res.status });
-        toast(window.Messages
-          ? window.Messages.describe(res.status, data, raw, fallback)
-          : fallback);
+        toast(describe(result, t('errors.common.request_failed', { status: result.status })));
       }
     } catch (err) {
       toast(t('errors.common.network_error'));

@@ -27,6 +27,10 @@
  *                 контента): окно закрывается, текст показывает плашка,
  *                 хост возвращает форму к шагу с текстом (onConflict).
  */
+import { t } from '../../core/i18n.js';
+import { notify } from '../../core/toast.js';
+import { csrfFetch } from '../../core/csrf.js';
+
 window.LoreArticlePublish = (function () {
   'use strict';
 
@@ -45,29 +49,7 @@ window.LoreArticlePublish = (function () {
     busy: false,
   };
 
-  function t(key, params) {
-    return window.LoreI18n ? window.LoreI18n.t(key, params) : key;
-  }
-
   function $(sel, scope) { return (scope || root || document).querySelector(sel); }
-
-  function notify(text, type) {
-    if (window.Messages) window.Messages.show(text, { type: type || 'error' });
-    else console.warn(text);
-  }
-
-  function csrfFetch(url, opts) {
-    if (window.LoreCsrf && typeof window.LoreCsrf.fetch === 'function') {
-      return window.LoreCsrf.fetch(url, opts);
-    }
-    opts = opts || {};
-    var headers = new Headers(opts.headers || {});
-    var tok = window.LoreCsrf ? window.LoreCsrf.token() : '';
-    if (tok && !headers.has('X-CSRF-Token')) headers.set('X-CSRF-Token', tok);
-    opts.headers = headers;
-    if (!opts.credentials) opts.credentials = 'same-origin';
-    return fetch(url, opts);
-  }
 
   function ensureRoot() {
     if (root && root.isConnected) return root;

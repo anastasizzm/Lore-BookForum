@@ -1,4 +1,6 @@
-import * as pdfjsLib from './pdfjs/pdf.min.mjs';
+import * as pdfjsLib from '../../pdfjs/pdf.min.mjs';
+import { t } from '../../core/i18n.js';
+import { clamp } from '../../core/dom.js';
 
 /* ============================================
    Читалка PDF: загрузка из API, prev / next / zoom, счётчик страниц.
@@ -11,8 +13,6 @@ const root = document.querySelector('[data-reader]');
 if (root) init(root);
 
 async function init(root) {
-  const t = (key, params) =>
-    window.LoreI18n ? window.LoreI18n.t(key, params) : key;
   const $ = (sel) => root.querySelector(sel);
 
   const canvas  = $('[data-reader-canvas]');
@@ -417,7 +417,7 @@ async function init(root) {
     zoomAt(z, cx, cy);
   }
 
-  function clamp(n, min, max) { return Math.min(Math.max(n, min), max); }
+
 
   const isZoomedWide = () => stage.scrollWidth > stage.clientWidth + 2;
 

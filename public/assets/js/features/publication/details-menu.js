@@ -23,12 +23,10 @@
  * (window.RightsModal / window.LoreArticlePublish, mode:'roles',
  * screen 1|2, context 'edit').
  */
+import { t } from '../../core/i18n.js';
+
 (function () {
   'use strict';
-
-  function t(key, params) {
-    return window.LoreI18n ? LoreI18n.t(key, params) : key;
-  }
 
   function closeAll(except) {
     Array.prototype.forEach.call(

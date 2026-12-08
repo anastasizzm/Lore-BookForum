@@ -3,11 +3,9 @@
 <?php $view->include('head'); ?>
 
 <!-- Аватар-пресеты (эмодзи из настроек) для JS-рендера комментариев -->
-<script src="<?= $view->asset('js/avatar.js') ?>"></script>
+<script src="<?= $view->asset('js/core/global/avatar.js') ?>"></script>
 <!-- Профили: ник автора и @упоминания -> /users/{id} (используют book.js и card-feed.js) -->
-<script src="<?= $view->asset('js/users.js') ?>"></script>
-<!-- Лента: лайки, комментарии (использует users.js и avatar.js) -->
-<script src="<?= $view->asset('js/card-feed.js') ?>" defer></script>
+<script src="<?= $view->asset('js/core/global/users.js') ?>"></script>
 
 <body>
 
@@ -51,12 +49,9 @@
     </div>
   </main>
 
-  <script src="<?= $view->asset('js/modal.js') ?>"></script>
-  <script src="<?= $view->asset('js/permissions.js') ?>"></script>
-  <script src="<?= $view->asset('js/app.js') ?>"></script>
-  <script src="<?= $view->asset('js/fab.js') ?>"></script>
-  <script src="<?= $view->asset('js/verify-banner.js') ?>"></script>
-  <script src="<?= $view->asset('js/filters.js') ?>"></script>
+  <script src="<?= $view->asset('js/core/global/modal.js') ?>"></script>
+  <script src="<?= $view->asset('js/core/global/permissions.js') ?>"></script>
+  <script type="module" src="<?= $view->asset('js/pages/app.js') ?>"></script>
   <?= $view->block('scripts') ?>
 </body>
 </html>

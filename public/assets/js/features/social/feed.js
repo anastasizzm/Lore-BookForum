@@ -1,4 +1,7 @@
-const t = (key, params) => window.LoreI18n ? LoreI18n.t(key, params) : key;
+import { t } from '../../core/i18n.js';
+import { headers as csrfHeaders, token as csrfToken } from '../../core/csrf.js';
+import { notify } from '../../core/toast.js';
+import { formatDate as fcFormatDate } from '../../core/format.js';
 
 const fcUsers = window.LoreUsers || {
   remember: () => 0,
@@ -8,22 +11,6 @@ const fcUsers = window.LoreUsers || {
 };
 
 const fcComments = window.LoreComments || {};
-
-function csrfToken() {
-  const fromCookie = window.LoreCsrf ? window.LoreCsrf.token() : '';
-  if (fromCookie) return fromCookie;
-  const el = document.querySelector('[data-feed-comment-form] [name="_token"]')
-          || document.querySelector('[data-csrf] [name="_token"]')
-          || document.querySelector('[name="_token"]');
-  return el ? el.value : '';
-}
-
-function csrfHeaders() {
-  const headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
-  const token = csrfToken();
-  if (token) headers['X-CSRF-Token'] = token;
-  return headers;
-}
 
 function setFeedMsg(el, text) {
   if (!el) return;
@@ -37,11 +24,6 @@ function setFeedMsg(el, text) {
   }
   el.textContent = text;
   el.hidden = text === '';
-}
-
-function notify(text) {
-  if (window.Messages) window.Messages.show(text, { type: 'error' });
-  else console.warn(text);
 }
 
 function likeIdOf(btn) {
@@ -367,14 +349,6 @@ function fcState(card) {
     feedCommentsState.set(card, st);
   }
   return st;
-}
-
-function fcFormatDate(value) {
-  const raw = value && typeof value === 'object' && !(value instanceof Date)
-    ? value.date : value;
-  const iso = raw instanceof Date ? raw.toISOString() : String(raw || '');
-  const m = /(\d{4})-(\d{2})-(\d{2})/.exec(iso);
-  return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
 }
 
 function fcFeedPostIds() {

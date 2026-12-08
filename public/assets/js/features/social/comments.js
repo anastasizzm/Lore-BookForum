@@ -1,13 +1,16 @@
 "use strict";
 
-(function () {
-  var t = function (key, params) {
-    return window.LoreI18n ? LoreI18n.t(key, params) : key;
-  };
+import { t } from '../../core/i18n.js';
+import { formatDate, initials as initialsOf } from '../../core/format.js';
+import { token as csrfToken } from '../../core/csrf.js';
+import { describe } from '../../core/errors.js';
+import { fromPayload } from '../../core/errors.js';
+import { get as apiGet, post as apiPost, del as apiDel } from '../../core/http.js';
+import { LIMITS, REPLY_PAGE_SIZE } from '../../core/constants.js';
 
+(function () {
   var API_POSTS = '/api/posts';
-  var COMMENT_MAX = 2000;
-  var REPLY_PAGE_SIZE = 50;
+  var COMMENT_MAX = LIMITS.comment;
 
   var LABEL_SHOW_LESS      = function () { return t('js.show_less'); };
   var LABEL_SHOW_MORE_LIST = function () { return t('js.show_more_comments'); };
@@ -35,36 +38,6 @@
     }
     el.textContent = text || '';
     el.hidden = !text;
-  }
-
-  function csrfToken() {
-    if (window.LoreCsrf && LoreCsrf.token) {
-      var fromCookie = LoreCsrf.token();
-      if (fromCookie) return fromCookie;
-    }
-    var el = one('[data-comment-form] input[name="_token"]')
-          || one('[data-feed-comment-form] [name="_token"]')
-          || one('input[name="_token"]');
-    return el ? el.value : '';
-  }
-
-  function formatDate(value) {
-    var raw = (value && typeof value === 'object' && !(value instanceof Date))
-      ? value.date : value;
-    if (raw instanceof Date) raw = raw.toISOString();
-    var m = /(\d{4})-(\d{2})-(\d{2})/.exec(String(raw || ''));
-    return m ? m[3] + '.' + m[2] + '.' + m[1] : '';
-  }
-
-  function initialsOf(user) {
-    var n = String((user && user.name) || '').trim();
-    var s = String((user && user.surname) || '').trim();
-    var v = (n.charAt(0) + s.charAt(0)).toUpperCase();
-    if (!v) {
-      var u = String((user && user.username) || '').trim();
-      v = u.charAt(0).toUpperCase() || '?';
-    }
-    return v;
   }
 
   function avatarOf(user) {
@@ -339,23 +312,18 @@
     });
 
     try {
-      var res = await fetch(API_POSTS + '?' + params.toString(), {
-        credentials: 'same-origin',
-        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-      });
-
-      var data = null;
-      try { data = await res.json(); } catch (_) { data = null; }
-      if (!res.ok || !data) {
+      var result = await apiGet(API_POSTS + '?' + params.toString());
+      if (!result.ok || !result.data || /^\s*</.test(result.raw)) {
         if (window.Messages) {
           window.Messages.show(
-            window.Messages.describe(res.status, data, '', t('errors.comments.replies_load_failed')),
+            describe(result, t('errors.comments.replies_load_failed')),
             { type: 'error' });
         }
         syncRepliesToggle(card);
         return;
       }
 
+      var data = result.data;
       var items = Array.isArray(data.items) ? data.items : [];
       var list = one('[data-replies]', card);
       if (!list) return;
@@ -463,22 +431,10 @@
 
   function payloadError(data) {
     if (!data || typeof data !== 'object' || (!data.error && !data.errors)) return '';
-    if (window.Messages) return window.Messages.fromPayload(data);
-    if (data.errors && typeof data.errors === 'object') {
-      var flat = [];
-      Object.keys(data.errors).forEach(function (key) {
-        var v = data.errors[key];
-        if (Array.isArray(v)) flat = flat.concat(v.map(String));
-        else if (v != null) flat.push(String(v));
-      });
-      if (flat.length) return flat.join('\n');
-    }
-    if (typeof data.error === 'string' && data.error) return data.error;
-    if (data.error && data.error.message) return String(data.error.message);
-    return '';
+    return fromPayload(data);
   }
 
-  function failureText(res, raw) {
+  function failureText(result, raw) {
     var body = raw || '';
     var code = /class="login-message__status"[^>]*>\s*(\d{3})\s*</.exec(body);
     var text = /class="login-message__text"[^>]*>([\s\S]*?)<\/p>/.exec(body);
@@ -488,9 +444,9 @@
       return (msg || t('errors.common.request_rejected')) + ' (HTTP ' + code[1] + ')';
     }
     if (/^\s*</.test(body)) {
-      return t('errors.comments.unexpected_page_reply', { status: res.status });
+      return t('errors.comments.unexpected_page_reply', { status: result.status });
     }
-    return t('errors.comments.send_reply_failed', { status: res.status });
+    return t('errors.comments.send_reply_failed', { status: result.status });
   }
 
   function closeMenus(except) {
@@ -572,29 +528,19 @@
 
     node.dataset.deleting = '1';
     try {
-      var headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
-      var token = csrfToken();
-      if (token) headers['X-CSRF-Token'] = token;
+      var result = await apiDel(API_POSTS + '/' + id);
 
-      var res = await fetch(API_POSTS + '/' + id, {
-        method: 'DELETE',
-        credentials: 'same-origin',
-        headers: headers
-      });
-
-      if (res.status === 204) {
+      if (result.status === 204) {
         if (isPost) node.remove(); else markDeleted(node);
         return;
       }
 
-      if (res.status === 403) {
+      if (result.status === 403) {
         if (window.Messages) window.Messages.show(t('errors.common.forbidden'), { type: 'error' });
         return;
       }
 
-      var msg = window.Messages
-        ? await window.Messages.readError(res, t('errors.comments.delete_failed'))
-        : t('errors.comments.delete_failed') + ' (HTTP ' + res.status + ').';
+      var msg = describe(result, t('errors.comments.delete_failed'));
       if (window.Messages) window.Messages.show(msg, { type: 'error' });
       else console.warn(msg);
     } catch (err) {
@@ -735,21 +681,14 @@
     if (sendBtn) sendBtn.disabled = true;
 
     try {
-      var res = await fetch(API_POSTS + '/' + commentId, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        body: body
-      });
-
-      var data = null;
-      var raw = '';
-      try { raw = await res.text(); data = raw ? JSON.parse(raw) : null; } catch (_) { data = null; }
+      var result = await apiPost(API_POSTS + '/' + commentId, body);
+      var data = result.data;
+      var raw = result.raw;
 
       var serverError = payloadError(data);
       var htmlErrorPage = /class="login-message__(status|text)/.test(raw) || /^\s*</.test(raw);
 
-      if (res.ok && !serverError && !htmlErrorPage) {
+      if (result.ok && !serverError && !htmlErrorPage) {
         var me = meInfo(scope);
         var payload = {
           id: data ? (data.createdId != null ? data.createdId : data.id) : null,
@@ -786,10 +725,10 @@
         return;
       }
 
-      if (res.status === 403) {
+      if (result.status === 403) {
         if (window.Messages) window.Messages.show(t('errors.common.forbidden'), { type: 'error' });
       } else {
-        setMsg(errEl, serverError || failureText(res, raw));
+        setMsg(errEl, serverError || failureText(result, raw));
       }
     } catch (err2) {
       console.error('POST ' + API_POSTS + '/' + commentId + ' failed', err2);

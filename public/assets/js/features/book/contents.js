@@ -16,6 +16,10 @@
  * (data-requires="publication.updateContent"); реальный доступ держит бэк
  * (UpdateContentPublicationOperation).
  */
+import { t } from '../../core/i18n.js';
+import { notify } from '../../core/toast.js';
+import { csrfFetch as req } from '../../core/csrf.js';
+
 (function () {
   'use strict';
 
@@ -38,24 +42,6 @@
   };
 
   var busy = false;
-
-  function t(key, params) {
-    return window.LoreI18n ? window.LoreI18n.t(key, params) : key;
-  }
-
-  function req(url, opts) {
-    return (window.LoreCsrf && typeof window.LoreCsrf.fetch === 'function')
-      ? window.LoreCsrf.fetch(url, opts || {})
-      : fetch(url, opts || {});
-  }
-
-  function notify(text, type) {
-    if (window.Messages && typeof window.Messages.show === 'function') {
-      window.Messages.show(text, { type: type || 'error' });
-    } else {
-      console.warn('[book-contents] ' + text);
-    }
-  }
 
   function readJson(response) {
     return response.text().then(function (raw) {

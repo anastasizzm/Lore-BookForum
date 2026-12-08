@@ -15,7 +15,7 @@
  *              читалка берёт страницу из localStorage. $startPage — запасной вариант
  *   $pdfUrl  — можно задать адрес PDF напрямую (приоритетнее $fileId)
  *
- * Логика — public/assets/js/book-read.js (модуль, PDF.js лежит в js/pdfjs/).
+ * Логика — public/assets/js/features/book/reader.js (модуль, PDF.js лежит в js/pdfjs/).
  */
 
 $bookId = (int) ($bookId ?? 0);
@@ -144,14 +144,5 @@ $view->setBlock('selectedTab', $selectedTab);
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<?php
-// Явный cache-bust для ES-модуля читалки: $view->asset() в текущей сборке
-// не всегда добавляет ?v=, а старый закэшированный модуль ломал сохранение
-// прогресса (старый контракт полей).
-$bookReadJsFile = dirname(__DIR__, 4) . '/public/assets/js/book-read.js';
-$bookReadJsUrl  = $view->asset('js/book-read.js');
-$bookReadJsUrl .= (str_contains($bookReadJsUrl, '?') ? '&' : '?')
-    . 'v=' . (@filemtime($bookReadJsFile) ?: '1');
-?>
-<script type="module" src="<?= $view->e($bookReadJsUrl) ?>"></script>
+<script type="module" src="<?= $view->asset('js/pages/book-read.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

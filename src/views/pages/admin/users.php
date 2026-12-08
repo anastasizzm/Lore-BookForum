@@ -2,7 +2,7 @@
 /**
  * admin/users — таблица пользователей админки.
  *
- * Строки рисует public/assets/js/admin/features/users/list.js:
+ * Строки рисует public/assets/js/features/admin/features/users/list.js:
  *   GET /api/system/users?include=roles&page=N&ps=20
  * Роли приходят в том же ответе (include=roles), без N+1 запросов.
  * Серверного q у system users нет, поэтому поиск по Enter загружает
@@ -114,5 +114,5 @@ $adminBoot('users', $usersBoot);
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script type="module" src="<?= $view->asset('js/admin/main.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/features/admin/main.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

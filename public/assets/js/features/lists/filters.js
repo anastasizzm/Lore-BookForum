@@ -2,11 +2,13 @@
 // FILTER PANEL — segmented tabs, dynamic dropdowns
 // ============================================
 
-function tFilter(key, params) {
-  return window.LoreI18n ? LoreI18n.t(key, params) : key;
-}
+import { t as tFilter, tx as tOr, locale } from '../../core/i18n.js';
+import { esc as escapeHtml } from '../../core/dom.js';
+import { notify } from '../../core/toast.js';
+import { describe } from '../../core/errors.js';
+import { get } from '../../core/http.js';
 
-function updateSegmentIndicator(tabsEl, instant = false) {
+export function updateSegmentIndicator(tabsEl, instant = false) {
   const active = tabsEl.querySelector('.tab.is-active');
   if (!active) return;
   const tabsRect   = tabsEl.getBoundingClientRect();
@@ -76,17 +78,6 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
   if (!window.__loreFiltersCache) window.__loreFiltersCache = new Map();
   const cache = window.__loreFiltersCache;
 
-  function notify(text, type) {
-    if (window.Messages) window.Messages.show(text, { type: type || 'error' });
-    else console.warn(text);
-  }
-
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
   function stripParam(key) {
     const url = new URL(window.location.href);
     url.searchParams.delete(key);
@@ -106,7 +97,7 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
   async function fetchPage(baseUrl, page) {
     // baseUrl может уже содержать ?lang= (он строится из location) —
     // выставляем параметры через URL, чтобы не получить ?lang=...&&lang=...
-    const lang = document.documentElement.lang || (window.LoreI18n ? window.LoreI18n.locale() : 'en');
+    const lang = document.documentElement.lang || locale();
     const url = new URL(baseUrl, window.location.origin);
     url.searchParams.set('lang', lang);
     url.searchParams.set('page', String(page));
@@ -114,27 +105,20 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
     const cacheKey = requestUrl;
     if (cache.has(cacheKey)) return cache.get(cacheKey);
 
-    const res = await fetch(requestUrl, {
-      headers: { 'Accept': 'application/json' },
-      credentials: 'same-origin',
-    });
-    if (!res.ok) {
-      const msg = window.Messages
-        ? await window.Messages.readError(res, tFilter('errors.common.list_load_failed'))
-        : tFilter('errors.common.list_load_failed') + ' (HTTP ' + res.status + ').';
-      const err = new Error(msg);
+    const result = await get(requestUrl);
+    if (!result.ok || /^\s*</.test(result.raw)) {
+      const err = new Error(describe(result, tFilter('errors.common.list_load_failed')));
       err.fromServer = true;
       throw err;
     }
-    let data;
-    try { data = await res.json(); } catch (_) {
+    if (!result.isJson) {
       const err = new Error(tFilter('errors.common.server_error'));
       err.fromServer = true;
       throw err;
     }
-    
-    cache.set(cacheKey, data);
-    return data;
+
+    cache.set(cacheKey, result.data);
+    return result.data;
   }
 
   // param — переопределение query-параметра с самого dropdown (data-param).
@@ -385,11 +369,6 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
   const RESET_KEYS   = ['genre', 'category', 'p_status', 'isbn', 'doi', 'series', 'type', 'sort', 'ctype'];
   const GROUP_KEYS   = ['ctype'];
 
-  function tOr(key, fallback) {
-    const v = tFilter(key);
-    return v && v !== key ? v : fallback;
-  }
-
   const SAVE_ICON =
     '<svg width="14" height="18" viewBox="0 0 14 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
     '<path d="M1 2C1 1.44772 1.44772 1 2 1H12C12.5523 1 13 1.44772 13 2V16.5273C13 16.928 12.5574 17.1704 12.2039 16.9631L7 13.9114L1.79612 16.9631C1.44265 17.1704 1 16.928 1 16.5273V2Z" stroke="currentColor" stroke-width="1.5"/>' +
@@ -408,7 +387,7 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
   function langOf() {
     return new URL(window.location.href).searchParams.get('lang') ||
            document.documentElement.lang ||
-           (window.LoreI18n ? window.LoreI18n.locale() : 'en');
+           locale();
   }
 
   // library: та же разметка, что в card-book.php (режим $item)

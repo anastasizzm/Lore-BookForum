@@ -249,5 +249,5 @@ $view->include('library-filters', [
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-  <script src="<?= $view->asset('js/saved.js') ?>"></script>
+  <script type="module" src="<?= $view->asset('js/pages/saved.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

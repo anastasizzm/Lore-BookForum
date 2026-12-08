@@ -39,6 +39,9 @@
  * пользоваться любой модуль, который решил не гасить элемент, а
  * предупредить попытку отправки.
  */
+import { tx as t } from '../../core/i18n.js';
+import { notify } from '../../core/toast.js';
+
 (function (global) {
   'use strict';
 
@@ -54,19 +57,12 @@
   var held = new WeakSet();   // формы с «повисшим» событием (ждут ответа)
   var lastToastAt = 0;
 
-  function t(key, fallback) {
-    return (global.LoreI18n && LoreI18n.tOr) ? LoreI18n.tOr(key, fallback) : fallback;
-  }
-
   /** Тост «Нет прав» с троттлингом: удержание Enter не заспамит плашками. */
   function toastNoRights() {
     var now = Date.now();
     if (now - lastToastAt < TOAST_THROTTLE_MS) return;
     lastToastAt = now;
-
-    var text = t('js.no_rights', 'No rights for this action');
-    if (global.Messages) global.Messages.show(text, { type: 'error' });
-    else console.warn('[rights-guard] ' + text);
+    notify(t('js.no_rights', 'No rights for this action'), 'error');
   }
 
   /** Физическая мера: без action/method нативный submit не уходит в сеть. */

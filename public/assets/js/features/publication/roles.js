@@ -32,6 +32,11 @@
  * (см. src/partials/roles-module.php): при 403/419/сетевой ошибке модуль
  * показывает текст и кнопку «Повторить», а не пустой список.
  */
+import { t } from '../../core/i18n.js';
+import { esc } from '../../core/dom.js';
+import { notify } from '../../core/toast.js';
+import { csrfFetch } from '../../core/csrf.js';
+
 window.LoreRoles = (function () {
   'use strict';
 
@@ -82,39 +87,6 @@ window.LoreRoles = (function () {
       { id: '4', title: 'Reviewer',  color: '#1098AD' }
     ]
   };
-
-  /* ============================================================
-     ХЕЛПЕРЫ
-     ============================================================ */
-
-  function t(key, params) {
-    return window.LoreI18n ? window.LoreI18n.t(key, params) : key;
-  }
-
-  function esc(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  function notify(text, type) {
-    if (window.Messages) window.Messages.show(text, { type: type || 'error' });
-    else console.warn('[roles-module] ' + text);
-  }
-
-  function csrfFetch(url, opts) {
-    if (window.LoreCsrf && typeof window.LoreCsrf.fetch === 'function') {
-      return window.LoreCsrf.fetch(url, opts);
-    }
-    opts = opts || {};
-    var headers = new Headers(opts.headers || {});
-    var token = window.LoreCsrf && typeof window.LoreCsrf.token === 'function'
-      ? window.LoreCsrf.token() : '';
-    if (token && !headers.has('X-CSRF-Token')) headers.set('X-CSRF-Token', token);
-    opts.headers = headers;
-    if (!opts.credentials) opts.credentials = 'same-origin';
-    return fetch(url, opts);
-  }
 
   /* ============================================================
      СОСТОЯНИЕ (модуль один на страницу — по одному корню у хоста)

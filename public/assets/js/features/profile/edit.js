@@ -1,17 +1,12 @@
+import { t, withLang } from '../../core/i18n.js';
+import { esc as escapeHtml } from '../../core/dom.js';
+import { notify } from '../../core/toast.js';
+import { describe } from '../../core/errors.js';
+import { token as csrfToken } from '../../core/csrf.js';
+import { request } from '../../core/http.js';
+
 (function () {
   'use strict';
-
-  var t = function (key, params) {
-    return window.LoreI18n ? LoreI18n.t(key, params) : key;
-  };
-
-  // Редирект без ?lang= терял выбранный язык: бэк читает локаль из query,
-  // поэтому адрес перехода прогоняем через LoreI18n.withLang.
-  var withLang = function (url) {
-    return window.LoreI18n && typeof LoreI18n.withLang === 'function'
-      ? LoreI18n.withLang(url)
-      : url;
-  };
 
   function initAvatarPicker() {
     document.querySelectorAll('.avatar-picker').forEach(function (picker) {
@@ -40,17 +35,6 @@
     bio:      { required: false, maxLength: 500,                       msgKey: 'errors.validation.rule_bio' },
     avatar:   { required: true,                                        msgKey: 'errors.validation.rule_avatar' },
   };
-
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  function notify(text, type) {
-    if (window.Messages) window.Messages.show(text, { type: type || 'error' });
-    else console.warn(text);
-  }
 
   function extractUserId() {
     var m = window.location.pathname.match(/\/users\/(\d+)\//);
@@ -205,55 +189,38 @@
 
       var formData = new FormData(form);
       formData.delete('_method');
-      var csrfValue = window.LoreCsrf ? LoreCsrf.token() : '';
+      var csrfValue = csrfToken();
       if (csrfValue) formData.set('_token', csrfValue);
       var body = new URLSearchParams(formData).toString();
 
-      fetch(endpoint, {
-        method: 'PUT',
+      request('PUT', endpoint, {
         body: body,
-        credentials: 'same-origin',
         headers: {
-          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-          'X-Requested-With': 'XMLHttpRequest',
-          'Accept': 'application/json',
-        },
-      })
-        .then(function (response) {
-          return response.text().then(function (raw) {
-            var data = null;
-            try { data = raw ? JSON.parse(raw) : null; } catch (_) { data = null; }
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+        }
+      }).then(function (result) {
+        if (result.ok && !/^\s*</.test(result.raw)) {
+          if (result.status === 202) {
+            var notice = (result.data && result.data.data && result.data.data.message)
+              || 'Please verify your new email.';
+            if (window.Messages) window.Messages.show(notice, { type: 'success' });
+            setTimeout(function () { window.location.href = withLang('/users/' + userId); }, 2200);
+            return;
+          }
+          window.location.href = withLang('/users/' + userId);
+          return;
+        }
 
-            if (response.ok && !/^\s*</.test(raw)) {
-              if (response.status === 202) {
-                var notice = (data && data.data && data.data.message)
-                  || 'Please verify your new email.';
-                if (window.Messages) window.Messages.show(notice, { type: 'success' });
-                setTimeout(function () { window.location.href = withLang('/users/' + userId); }, 2200);
-                return;
-              }
-              window.location.href = withLang('/users/' + userId);
-              return;
-            }
+        if ((result.status === 400 || result.status === 422) && result.data) {
+          var errors = result.data.errors
+            || (result.data.error && typeof result.data.error === 'object' ? result.data.error.details : null);
+          renderServerErrors(errors);
+        }
 
-            if ((response.status === 400 || response.status === 422) && data) {
-              var errors = data.errors
-                || (data.error && typeof data.error === 'object' ? data.error.details : null);
-              renderServerErrors(errors);
-            }
-
-            var fallback = t('errors.common.save_failed', { status: response.status });
-            notify(window.Messages
-              ? window.Messages.describe(response.status, data, raw, fallback)
-              : fallback);
-            resetButton();
-          });
-        })
-        .catch(function (err) {
-          console.error('[profile-edit] save failed for', endpoint, err);
-          resetButton();
-          notify(t('errors.common.network_error'));
-        });
+        var fallback = t('errors.common.save_failed', { status: result.status });
+        notify(describe(result, fallback));
+        resetButton();
+      });
     });
   }
 

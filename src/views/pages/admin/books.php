@@ -2,7 +2,7 @@
 /**
  * admin/books — таблица книг админки.
  *
- * Строки рисует public/assets/js/admin/features/books/list.js:
+ * Строки рисует public/assets/js/features/admin/features/books/list.js:
  *   GET    /api/books?include=creator%2Bgenre&page=N&q=…
  *   DELETE /api/books/{id}
  * Поиск уходит в API только по Enter (и при очистке поля крестиком),
@@ -76,5 +76,5 @@ $tx = static function (string $key, string $fallback) use ($view): string {
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script type="module" src="<?= $view->asset('js/admin/main.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/features/admin/main.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

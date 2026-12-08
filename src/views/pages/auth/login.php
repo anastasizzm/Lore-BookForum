@@ -94,7 +94,5 @@ $withLang = static function (string $path) use ($langQuery): string {
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-  <script src="/assets/js/validators.js"></script>
-  <script src="/assets/js/password-toggle.js"></script>
-  <script src="/assets/js/login.js"></script>
+  <script type="module" src="<?= $view->asset('js/pages/auth.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

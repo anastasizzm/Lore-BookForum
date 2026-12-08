@@ -217,5 +217,5 @@ $view->include('library-filters', [
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script src="<?= $view->asset('js/filters.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/pages/library.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

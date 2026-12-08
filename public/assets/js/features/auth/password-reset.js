@@ -1,8 +1,9 @@
 "use strict";
 
-function initPasswordResetPage() {
-  const t = (key, params) => window.LoreI18n ? LoreI18n.t(key, params) : key;
+import { t } from '../../core/i18n.js';
+import { LoreValidators } from './validators.js';
 
+function initPasswordResetPage() {
   const form = document.getElementById("passwordResetForm");
   if (!form) return;
 

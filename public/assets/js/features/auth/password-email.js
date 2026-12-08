@@ -1,8 +1,9 @@
 "use strict";
 
-function initPasswordEmailPage() {
-  const t = (key, params) => window.LoreI18n ? LoreI18n.t(key, params) : key;
+import { t } from '../../core/i18n.js';
+import { LoreValidators } from './validators.js';
 
+function initPasswordEmailPage() {
   const form = document.getElementById("passwordEmailForm");
   if (!form) return;
 

@@ -1,10 +1,11 @@
 "use strict";
 
-(function () {
-  var t = function (key, params) {
-    return window.LoreI18n ? LoreI18n.t(key, params) : key;
-  };
+import { t } from '../../core/i18n.js';
+import { describe } from '../../core/errors.js';
+import { token as csrfToken } from '../../core/csrf.js';
+import { request } from '../../core/http.js';
 
+(function () {
   var root = document.querySelector('[data-verify-result]');
   if (!root) return;
   if (root.dataset.verifySuccess === '1') return;
@@ -65,25 +66,10 @@
   }
 
   function csrfValue() {
-    var fromCookie = window.LoreCsrf ? window.LoreCsrf.token() : '';
+    var fromCookie = csrfToken();
     if (fromCookie) return fromCookie;
     var el = form.querySelector('input[name="_token"]');
     return el ? el.value : '';
-  }
-
-  function payloadText(data) {
-    if (!data || typeof data !== 'object') return '';
-    if (typeof data.message === 'string' && data.message) return data.message;
-    if (typeof data.error === 'string' && data.error) return data.error;
-    if (data.error && typeof data.error.message === 'string') return data.error.message;
-    return '';
-  }
-
-  function errorText(status, data, raw) {
-    var fallback = t('errors.verify.failed', { status: status });
-    if (window.Messages) return window.Messages.describe(status, data, raw, fallback);
-    if (/^\s*</.test(raw)) return t('errors.common.server_error');
-    return payloadText(data) || fallback;
   }
 
   function startCooldown(seconds) {
@@ -134,25 +120,20 @@
         body.set('_token', csrf);
       }
 
-      var response = await fetch(form.action, {
-        method: 'POST',
-        credentials: 'include',
+      var result = await request('POST', form.action, {
         headers: headers,
         body: body.toString()
       });
 
-      var raw = '';
-      try { raw = await response.text(); } catch (e) { raw = ''; }
-      var data = null;
-      try { data = raw ? JSON.parse(raw) : null; } catch (e) { data = null; }
-
-      var isHtml = /^\s*</.test(raw);
-
-      if (response.ok && !isHtml) {
+      var isHtml = /^\s*</.test(result.raw);
+      if (result.ok && !isHtml) {
         sent = true;
         showMessage(t('js.verify_sent'), 'success');
       } else {
-        showMessage(errorText(response.status, data, raw), response.status === 409 ? 'info' : 'error');
+        showMessage(
+          describe(result, t('errors.verify.failed', { status: result.status })),
+          result.status === 409 ? 'info' : 'error'
+        );
       }
     } catch (e) {
       showMessage(t('errors.common.network_error'), 'error');

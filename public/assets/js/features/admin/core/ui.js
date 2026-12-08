@@ -1,12 +1,5 @@
 /**
- * Обёртки над глобальными ConfirmModal и Messages (notify).
+ * Совместимость: ConfirmModal и notify теперь в core/modal.js и core/toast.js.
  */
-
-export var confirmModal = function (options) {
-  return window.ConfirmModal ? ConfirmModal.confirm(options) : Promise.resolve(false);
-};
-
-export var notify = function (text, type) {
-  if (window.Messages) window.Messages.show(text, { type: type || 'success' });
-  else console.warn(text);
-};
+export { confirmModal } from '../../../core/modal.js';
+export { notify } from '../../../core/toast.js';

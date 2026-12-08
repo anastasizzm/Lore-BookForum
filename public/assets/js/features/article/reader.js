@@ -12,6 +12,10 @@
  *
  * Для отрывка из книги оверлея нет — кнопка ведёт на /books/{id}/read.
  */
+import { tx as t } from '../../core/i18n.js';
+import { esc as escapeHtml } from '../../core/dom.js';
+import { csrfFetch } from '../../core/csrf.js';
+
 (function () {
   'use strict';
 
@@ -21,20 +25,6 @@
     loading: false,
     loaded: false
   };
-
-  function t(key, fallback) {
-    var v = window.LoreI18n ? window.LoreI18n.t(key) : key;
-    return v && v !== key ? v : fallback;
-  }
-
-  function escapeHtml(str) {
-    return String(str == null ? '' : str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
 
   function looksLikeHtml(value) {
     return /<\/?[a-z][\s\S]*>/i.test(String(value || ''));
@@ -88,9 +78,8 @@
 
   function fetchContent(id) {
     var url = '/api/articles/' + encodeURIComponent(id) + '/content';
-    var doFetch = (window.LoreCsrf && window.LoreCsrf.fetch) ? window.LoreCsrf.fetch : fetch;
 
-    return doFetch(url, {
+    return csrfFetch(url, {
       method: 'GET',
       credentials: 'same-origin',
       headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },

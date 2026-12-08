@@ -56,6 +56,12 @@
  *   ТОЛЬКО присланные ключи; пустой isbn шлём как null (сброс), остальные
  *   обязательные поля всегда непустые после валидации. Ошибки те же.
  */
+import { t } from '../../core/i18n.js';
+import { esc as escapeHtml } from '../../core/dom.js';
+import { notify } from '../../core/toast.js';
+import { debounce } from '../../core/dom.js';
+import { csrfFetch } from '../../core/csrf.js';
+
 (function () {
   'use strict';
 
@@ -99,31 +105,6 @@
   // локальной копии (applyBackup), когда список уже загружен.
   var catalogRenderers = {};
 
-  function t(key, params) {
-    return window.LoreI18n ? LoreI18n.t(key, params) : key;
-  }
-
-  function escapeHtml(str) {
-    return String(str === null || str === undefined ? '' : str)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  function notify(text, type) {
-    if (window.Messages) window.Messages.show(text, { type: type || 'error' });
-    else console.warn(text);
-  }
-
-  /** Отложенный вызов (для автозаписи копии изменений). */
-  function debounce(fn, ms) {
-    var timer;
-    return function () {
-      var args = arguments;
-      clearTimeout(timer);
-      timer = setTimeout(function () { fn.apply(null, args); }, ms);
-    };
-  }
-
   function formatSize(bytes) {
     if (!bytes && bytes !== 0) return '';
     if (bytes < 1024) return bytes + ' B';
@@ -136,14 +117,6 @@
      Один файл за запрос: multipart { file, category }, CSRF-заголовок
      добавляет LoreCsrf.fetch. Успех → 201 { createdId: uuid }.
      ============================================================ */
-  /** fetch с CSRF: LoreCsrf.fetch ставит X-CSRF-Token к не-GET методам. */
-  function csrfFetch(url, options) {
-    if (window.LoreCsrf && typeof LoreCsrf.fetch === 'function') {
-      return LoreCsrf.fetch(url, options);
-    }
-    return fetch(url, options);
-  }
-
   /** Кеш «файл → uuid»: повторная отправка после 422 не переливает файл. */
   var uploadCache = {};
 

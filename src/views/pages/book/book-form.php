@@ -281,7 +281,6 @@ $categoryValue = $val('categoryId', $bookCategoryId);
   <link rel="stylesheet" href="<?= $view->asset('css/forms/book-form.css') ?>">
   <link rel="stylesheet" href="<?= $view->asset('css/modules/rights-modal.css') ?>">
   <link rel="stylesheet" href="<?= $view->asset('css/modules/roles-module.css') ?>">
-  <script src="<?= $view->asset('js/book-form.js') ?>" defer></script>
 <?php $view->endBlock('head_extra'); ?>
 
 <?php $view->startBlock('content'); ?>
@@ -699,9 +698,7 @@ $categoryValue = $val('categoryId', $bookCategoryId);
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-  <script src="/assets/js/details-menu.js"></script>
-  <script src="/assets/js/rights-modal.js"></script>
-  <!-- roles-module.js — новый UI назначения ролей (экраны 1–4).
-       Подключается после rights-modal.js, как на book-details. -->
-  <script src="/assets/js/roles-module.js" defer></script>
+  <!-- Форма книги: сама форма + окно публикации и модуль ролей.
+       Порядок задаёт pages/book-form.js. -->
+  <script type="module" src="<?= $view->asset('js/pages/book-form.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

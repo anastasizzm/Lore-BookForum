@@ -114,6 +114,5 @@ $formAction = $withLang($formAction);
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-  <script src="/assets/js/validators.js"></script>
-  <script src="/assets/js/password-reset.js"></script>
+  <script type="module" src="<?= $view->asset('js/pages/auth.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

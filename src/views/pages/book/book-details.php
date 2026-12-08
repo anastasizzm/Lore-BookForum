@@ -770,22 +770,7 @@ if ($seoDescription === '') {
       $bookPayload,
       JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
   ) ?></script>
-  <!-- details-menu.js — меню «три точки» в шапке: открытие/закрытие +
-       удаление книги (DELETE /api/books/{id}, контракт — в partial) -->
-  <script src="/assets/js/details-menu.js"></script>
-  <script src="/assets/js/publication-roles.js"></script>
-  <!-- rights-modal.js — плашка выбора прав (кнопка «Опубликовать книгу»
-       у черновика); подключается до book.js, но порядок не важен —
-       обработчики вешаются делегированием на document -->
-  <script src="/assets/js/rights-modal.js"></script>
-  <!-- roles-module.js — модуль «назначение ролей» (управляет плашкой
-       публикации: window.LoreRoles; подключается после rights-modal.js) -->
-  <script src="/assets/js/roles-module.js" defer></script>
-  <!-- comments.js — общая структура комментариев (карточка, ответы, кнопки
-       Show more/less); book.js подключается после неё -->
-  <script src="/assets/js/comments.js"></script>
-  <script src="/assets/js/book.js"></script>
-  <!-- book-contents.js — контент книги: список файлов, прикрепление и
-       удаление (POST/DELETE /api/books/{id}/contents) -->
-  <script src="/assets/js/book-contents.js"></script>
+  <!-- Вся клиентская логика страницы книги (меню, роли, публикация,
+       комментарии, контент) — в pages/book-details.js. -->
+  <script type="module" src="<?= $view->asset('js/pages/book-details.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

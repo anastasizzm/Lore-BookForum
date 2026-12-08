@@ -1,5 +1,13 @@
 "use strict";
 
+import { t, withLang, localizedDate } from '../../core/i18n.js';
+import { esc as escapeHtml } from '../../core/dom.js';
+import { formatDate as numericDate, initials as initialsOf } from '../../core/format.js';
+import { notify } from '../../core/toast.js';
+import { describe } from '../../core/errors.js';
+import { get } from '../../core/http.js';
+import { items as itemsOf } from '../../core/api.js';
+
 /* ============================================
    Поиск в ленте по НАЗВАНИЮ КНИГИ (серверный).
 
@@ -15,15 +23,6 @@
    ============================================ */
 
 window.LoreFeedSearch = (function () {
-  var t = function (key, params) {
-    return window.LoreI18n ? LoreI18n.t(key, params) : key;
-  };
-  var withLang = function (url) {
-    return window.LoreI18n && typeof LoreI18n.withLang === 'function'
-      ? LoreI18n.withLang(url)
-      : url;
-  };
-
   var state = {
     q: '',
     original: '',
@@ -35,35 +34,12 @@ window.LoreFeedSearch = (function () {
     cu: null
   };
 
-  function escapeHtml(str) {
-    return String(str == null ? '' : str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
   function textHtml(text) {
     return escapeHtml(text).replace(/\r\n|\r|\n/g, '<br>');
   }
 
-  function initialsOf(user) {
-    var n = String((user && user.name) || '').trim();
-    var s = String((user && user.surname) || '').trim();
-    var v = (n.charAt(0) + s.charAt(0)).toUpperCase();
-    if (!v) v = String((user && user.username) || '').trim().charAt(0).toUpperCase() || '?';
-    return v;
-  }
-
   function formatDate(value) {
-    if (window.LoreI18n && typeof LoreI18n.formatDate === 'function') {
-      var localized = LoreI18n.formatDate(value);
-      if (localized) return localized;
-    }
-    var raw = (value && typeof value === 'object') ? (value.date || '') : String(value || '');
-    var m = /(\d{4})-(\d{2})-(\d{2})/.exec(raw);
-    return m ? m[3] + '.' + m[2] + '.' + m[1] : '';
+    return localizedDate(value) || numericDate(value);
   }
 
   function iconIdOf(value) {
@@ -132,37 +108,17 @@ window.LoreFeedSearch = (function () {
     return withLang('/api/posts?' + p.toString());
   }
 
-  function notify(text) {
-    if (window.Messages) window.Messages.show(text, { type: 'error' });
-    else console.warn(text);
-  }
-
   function fetchPage(page, signal) {
-    return fetch(pageUrl(page), {
-      credentials: 'same-origin',
-      headers: { 'Accept': 'application/json' },
-      signal: signal
-    }).then(function (res) {
-      if (!res.ok) {
-        var reading = window.Messages
-          ? window.Messages.readError(res, t('errors.common.search_failed'))
-          : Promise.resolve(t('errors.common.search_failed_http', { status: res.status }));
-        return reading.then(function (msg) {
-          var err = new Error(msg);
-          err.fromServer = true;
-          throw err;
-        });
+    return get(pageUrl(page), { signal: signal }).then(function (result) {
+      if (result.networkError) throw result.networkError;
+      if (!result.ok || !result.isJson || /^\s*</.test(result.raw)) {
+        var err = new Error(describe(result, t('errors.common.search_failed')));
+        err.fromServer = true;
+        throw err;
       }
-      return res.json().catch(function () {
-        throw new Error(t('errors.common.server_error'));
-      });
-    }).then(function (data) {
-      var items = Array.isArray(data)
-        ? data
-        : (data && Array.isArray(data.items) ? data.items
-          : (data && Array.isArray(data.data) ? data.data : []));
+      var data = result.data;
       return {
-        items: items,
+        items: itemsOf(data) || [],
         hasNext: !!(data && data.meta && data.meta.hasNext)
       };
     });

@@ -6,7 +6,7 @@
  * ($currentUserId и $is_verified — общие глобалы из ViewGlobalsMiddleware).
  * Подключается в layouts/main.php:
  *   <?php $view->include('verify-banner'); ?>
- * Логика — public/assets/js/verify-banner.js, стили — public/assets/css/components/verify-banner.css.
+ * Логика — public/assets/js/pages/verify-banner.js, стили — public/assets/css/components/verify-banner.css.
  */
 if (empty($currentUserId) || !empty($is_verified)) {
     return;

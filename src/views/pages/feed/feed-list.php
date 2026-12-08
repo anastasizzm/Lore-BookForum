@@ -284,10 +284,7 @@ if ($cuInitials === '') {
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-  <!-- comments.js — общая структура комментариев (карточка, ответы, кнопки
-       Show more/less); card-feed.js (defer) выполнится после неё -->
-  <script src="<?= $view->asset('js/comments.js') ?>"></script>
-  <!-- Поиск в ленте по названию книги (не по автору): filters.js
-       делегирует сюда сабмит поля ?q= — см. feed-search.js -->
-  <script src="<?= $view->asset('js/feed-search.js') ?>"></script>
+  <!-- Лента: комментарии, лайки и серверный поиск по названию книги.
+       Порядок инициализации задаёт pages/feed.js. -->
+  <script type="module" src="<?= $view->asset('js/pages/feed.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

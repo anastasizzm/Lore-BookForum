@@ -3,7 +3,7 @@
  * article-reader — оверлей чтения standalone-статьи.
  *
  * Открывается кнопкой «Читать статью» на /articles/{id}
- * (data-article-reader-open, public/assets/js/article-reader.js).
+ * (data-article-reader-open, public/assets/js/features/article/reader.js).
  * Для отрывка из книги кнопка вместо оверлея ведёт на /books/{id}
  * (см. article-details.php).
  *

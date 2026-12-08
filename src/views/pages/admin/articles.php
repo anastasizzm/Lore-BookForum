@@ -2,7 +2,7 @@
 /**
  * admin/articles — таблица статей админки.
  *
- * Строки рисует public/assets/js/admin/features/articles/list.js:
+ * Строки рисует public/assets/js/features/admin/features/articles/list.js:
  *   GET    /api/articles?include=creator%2Btype&page=N&q=…
  *   DELETE /api/articles/{id}
  * Поиск уходит в API только по Enter (и при очистке поля крестиком),
@@ -79,5 +79,5 @@ $tx = static function (string $key, string $fallback) use ($view): string {
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script type="module" src="<?= $view->asset('js/admin/main.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/features/admin/main.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

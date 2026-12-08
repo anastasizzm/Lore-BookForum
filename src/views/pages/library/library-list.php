@@ -186,5 +186,5 @@ $linkWithPage = static function (int $to) use ($preserved): string {
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script src="<?= $view->asset('js/filters.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/pages/library.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

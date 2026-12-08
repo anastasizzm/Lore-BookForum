@@ -1,9 +1,11 @@
 "use strict";
 
-function initLoginPage() {
-  const t = (key, params) => window.LoreI18n ? LoreI18n.t(key, params) : key;
+import { t } from '../../core/i18n.js';
+import { LoreValidators } from './validators.js';
 
+function initLoginPage() {
   const form = document.getElementById("loginForm");
+  if (!form) return;
   const login = document.getElementById("loginLogin");
   const password = document.getElementById("loginPassword");
 

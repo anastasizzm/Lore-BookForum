@@ -5,7 +5,7 @@
  * Структура записи и поведение — как в admin/genres.php:
  * массив translations (расширяемый на любой язык), поиск/изменения —
  * GET/POST/PUT/DELETE /api/additional/types через dictApi
- * (public/assets/js/admin/features/dictionary/api.js). Mock — только
+ * (public/assets/js/features/admin/features/dictionary/api.js). Mock — только
  * аварийный fallback при сетевой ошибке/HTML вместо JSON.
  *
  * Тест: GET /pages/test?page=admin/types
@@ -108,5 +108,5 @@ $adminBoot('dictionary', $serverItems);
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script type="module" src="<?= $view->asset('js/admin/main.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/features/admin/main.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>
