@@ -191,11 +191,19 @@ import { csrfFetch } from '../../core/csrf.js';
   /* ============================================================
      ВЕРСИЯ СТАТЬИ (If-Match для PUT content)
      ============================================================ */
+  /** Применяет articles.version, если она валидна (> 0). */
+  function applyVersion(value) {
+    var v = parseInt(value, 10);
+    if (!(v > 0)) return false;
+    state.version = v;
+    return true;
+  }
+
   /** Запоминает версию из ETag ответа (формат бэка: ETag: "N"). */
   function rememberVersion(response) {
-    var etag = response.headers.get('ETag');
+    var etag = response && response.headers ? response.headers.get('ETag') : null;
     var m = etag ? etag.match(/\d+/) : null;
-    if (m) state.version = parseInt(m[0], 10);
+    if (m) applyVersion(m[0]);
   }
 
   /**
@@ -203,11 +211,11 @@ import { csrfFetch } from '../../core/csrf.js';
    *
    * Источник — GET /api/articles/{id}/content: сначала ETag (так отвечает
    * бэк на PUT content и так же должен отвечать на GET), затем version в
-   * теле ответа (страховка, если бэк добавит его в payload). Если бэк
-   * версию пока не отдаёт — state.version не меняется (поведение как раньше).
+   * теле ответа. Тело может прийти как { version }, { data: { version } }
+   * или { data: { data: { version } } } — читаем все варианты.
    *
-   * Нужно до первой отправки правки: с версией по умолчанию (1) любая
-   * статья с articles.version ≠ 1 уходит с If-Match: "1" → 409/428.
+   * Если версию получить не удалось, state.version остаётся 1 — корректный
+   * If-Match для новой статьи и легаси-записей без контента.
    *
    * @return {Promise<boolean>} true — версия с сервера отличается от текущей
    *                             (значит, её можно использовать для повтора).
@@ -223,17 +231,20 @@ import { csrfFetch } from '../../core/csrf.js';
 
       var etag = response.headers.get('ETag');
       var m = etag ? etag.match(/\d+/) : null;
-      var next = m ? parseInt(m[0], 10) : NaN;
-      if (next > 0) {
-        var changed = next !== state.version;
-        state.version = next;
+      var etagVersion = m ? parseInt(m[0], 10) : NaN;
+      if (etagVersion > 0) {
+        var changed = etagVersion !== state.version;
+        state.version = etagVersion;
         return changed;
       }
 
       return readJson(response).then(function (parsed) {
-        var data = parsed.data || {};
-        var source = data.version != null ? data.version
-          : (data.article && data.article.version != null ? data.article.version : null);
+        var body = parsed && parsed.data != null ? parsed.data : parsed;
+        var data = body && body.data != null ? body.data : body;
+        var source = data && data.version != null ? data.version
+          : (data && data.article && data.article.version != null
+            ? data.article.version
+            : null);
         var v = parseInt(source, 10);
         if (!(v > 0) || v === state.version) return false;
         state.version = v;
@@ -241,6 +252,11 @@ import { csrfFetch } from '../../core/csrf.js';
       });
     }).catch(function () { return false; });
   }
+
+  // Промисы инициализации: PUT content не должен уйти до того, как форма
+  // получила версию из content-запроса (и догрузила сам контент).
+  var versionReady = Promise.resolve();
+  var hydrationReady = Promise.resolve();
 
   var editor = null;
   var coverValidator = null;
@@ -2225,25 +2241,31 @@ import { csrfFetch } from '../../core/csrf.js';
        бэк отвечает 404 (NotFoundException в updateContent), 409 или 428 —
        в этом случае перечитываем версию с сервера и повторяем PUT один раз. */
     function putContent(payload) {
-      return sendJson(API.content(state.articleId), 'PUT', payload, {
-        'If-Match': '"' + state.version + '"',
-      }).then(function (r) {
-        if (r.ok) {
-          rememberVersion(r.response);
-          return onSaved(r.data, r.response);
-        }
-        if ([404, 409, 412, 428].indexOf(r.response.status) === -1) {
-          return onFailed(r.data, r.response);
-        }
-        return syncVersion().then(function (updated) {
-          // Версия не изменилась — повтор дал бы тот же ответ, не дублируем запрос.
-          if (!updated) return onFailed(r.data, r.response);
-          return sendJson(API.content(state.articleId), 'PUT', payload, {
-            'If-Match': '"' + state.version + '"',
-          }).then(function (r2) {
-            if (!r2.ok) return onFailed(r2.data, r2.response);
-            rememberVersion(r2.response);
-            return onSaved(r2.data, r2.response);
+      // Ждём version- и content-запросы: первый PUT должен уйти с реальной
+      // articles.version, а не с дефолтной 1 (см. syncVersion/hydrateEdit).
+      return Promise.all([versionReady, hydrationReady]).then(function () {
+        var sentVersion = state.version;
+        return sendJson(API.content(state.articleId), 'PUT', payload, {
+          'If-Match': '"' + sentVersion + '"',
+        }).then(function (r) {
+          if (r.ok) {
+            rememberVersion(r.response);
+            return onSaved(r.data, r.response);
+          }
+          if ([404, 409, 412, 428].indexOf(r.response.status) === -1) {
+            return onFailed(r.data, r.response);
+          }
+          return syncVersion().then(function () {
+            // Сравниваем с версией, ушедшей в неудачный PUT: фоновый
+            // syncVersion() мог обновить state.version, пока запрос был в полёте.
+            if (state.version === sentVersion) return onFailed(r.data, r.response);
+            return sendJson(API.content(state.articleId), 'PUT', payload, {
+              'If-Match': '"' + state.version + '"',
+            }).then(function (r2) {
+              if (!r2.ok) return onFailed(r2.data, r2.response);
+              rememberVersion(r2.response);
+              return onSaved(r2.data, r2.response);
+            });
           });
         });
       });
@@ -2425,6 +2447,10 @@ import { csrfFetch } from '../../core/csrf.js';
       var c = data && data.data ? data.data : data;
       if (!c || typeof c !== 'object') return;
 
+      // Версия приходит тем же ответом, что и контент: используем её сразу,
+      // не полагаясь только на отдельный syncVersion().
+      applyVersion(c.version);
+
       if (typeof c.content === 'string') {
         if (editor) editor.setHtml(c.content);
         syncMode();
@@ -2603,7 +2629,7 @@ import { csrfFetch } from '../../core/csrf.js';
 
     // Правка существующей статьи: серверную версию контента читаем заранее,
     // чтобы первый PUT content ушёл с корректным If-Match (см. syncVersion).
-    syncVersion();
+    versionReady = syncVersion();
 
     editor = initEditor();
     coverValidator = initCover();
@@ -2627,8 +2653,8 @@ import { csrfFetch } from '../../core/csrf.js';
 
     // Справочники наполняем после префилла: selected-значения приходят из
     // [data-article-payload] и должны попасть в уже существующие option.
-    var ready = state.articleId ? hydrateEdit() : Promise.resolve();
-    ready.then(function () {
+    hydrationReady = state.articleId ? hydrateEdit() : Promise.resolve();
+    hydrationReady.then(function () {
       $$('[data-dynamic-select]').forEach(populateSelect);
     });
 
