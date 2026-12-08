@@ -2370,10 +2370,10 @@ import { csrfFetch } from '../../core/csrf.js';
   }
 
   /**
-   * Правка существующей статьи: данных в контроллере нет, поэтому берём
-   * JSON-блок [data-article-payload] со страницы /articles/{id}, а текст или
-   * отрывок — из GET /api/articles/{id}/content. До этой функции форма в
-   * edit-режиме была пустой, хотя PATCH/PUT уже работали.
+   * Правка существующей статьи: метаданные берём из GET /api/articles/{id}
+   * (include=creator+genre+type+book+owner), а текст или отрывок — из
+   * GET /api/articles/{id}/content. HTML-блок [data-article-payload]
+   * больше не парсим.
    */
   function hydrateEdit() {
     if (!state.articleId) return Promise.resolve();
@@ -2405,22 +2405,28 @@ import { csrfFetch } from '../../core/csrf.js';
         }
       });
 
-      setSelect('genre', data.genreId);
-      setSelect('type', data.typeId);
+      setSelect('genre', data.genreId != null ? data.genreId
+        : (data.genre && data.genre.id != null ? data.genre.id : null));
+      setSelect('type', data.typeId != null ? data.typeId
+        : (data.type && data.type.id != null ? data.type.id : null));
 
-      var mode = data.mode === 'excerpt' ? 'excerpt' : 'standalone';
+      var mode = data.mode === 'excerpt' || data.contentMode === 'book'
+        ? 'excerpt' : 'standalone';
       var radio = $('[name="mode"][value="' + mode + '"]');
       if (radio) radio.checked = true;
       syncMode();
 
-      if (data.bookId) {
-        state.book = { id: data.bookId, title: data.bookTitle || '' };
+      var bookId = data.bookId != null ? data.bookId
+        : (data.book && data.book.id != null ? data.book.id : 0);
+      var bookTitle = data.bookTitle || (data.book && data.book.title) || '';
+      if (bookId) {
+        state.book = { id: bookId, title: bookTitle };
         var bookField = fieldByName('book');
-        if (bookField) bookField.value = String(data.bookId);
+        if (bookField) bookField.value = String(bookId);
         var chip = $('[data-book-selected]');
         var chipTitle = $('[data-book-selected-title]');
         if (chip) chip.hidden = false;
-        if (chipTitle) chipTitle.textContent = data.bookTitle || String(data.bookId);
+        if (chipTitle) chipTitle.textContent = bookTitle || String(bookId);
         var search = $('[data-book-search]');
         var openBtn = $('[data-open-picker]');
         if (search) search.hidden = true;
@@ -2479,18 +2485,17 @@ import { csrfFetch } from '../../core/csrf.js';
       }
     }
 
-    return csrfFetch('/articles/' + state.articleId, {
+    return csrfFetch(API.article(state.articleId)
+      + '?include=creator%2Bgenre%2Btype%2Bbook%2Bowner', {
       credentials: 'same-origin',
       cache: 'no-store',
-      headers: { 'Accept': 'text/html' },
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     }).then(function (response) {
       if (!response.ok) throw new Error('HTTP ' + response.status);
-      return response.text();
-    }).then(function (html) {
-      var doc = new DOMParser().parseFromString(html, 'text/html');
-      var node = doc.querySelector('[data-article-payload]');
-      if (!node || !node.textContent) throw new Error('article payload not found');
-      applyPayload(JSON.parse(node.textContent));
+      return response.json();
+    }).then(function (body) {
+      var data = body && body.data ? body.data : body;
+      applyPayload(data);
 
       return csrfFetch(API.content(state.articleId), {
         credentials: 'same-origin',
@@ -2652,7 +2657,7 @@ import { csrfFetch } from '../../core/csrf.js';
     renderSummary();
 
     // Справочники наполняем после префилла: selected-значения приходят из
-    // [data-article-payload] и должны попасть в уже существующие option.
+    // GET /api/articles/{id} и должны попасть в уже существующие option.
     hydrationReady = state.articleId ? hydrateEdit() : Promise.resolve();
     hydrationReady.then(function () {
       $$('[data-dynamic-select]').forEach(populateSelect);

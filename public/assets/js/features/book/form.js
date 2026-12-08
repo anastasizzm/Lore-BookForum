@@ -32,10 +32,10 @@
  *   10. legacy-окно book-publish-dialog (11.3): разметка удалена из формы,
  *      роли и людей назначает roles-module. initPeople/initPublishDialog
  *      оставлены как no-op (возвращают null, если разметки нет).
- *   11. режим редактирования (GET /books/new?id=N, ссылки «Изменить»
- *      и «Продолжить»): метаданные подтягиваются из JSON-блоба
- *      [data-book-payload] на странице книги (fetch /books/{N}), файлы —
- *      из GET /api/books/{id}/contents; сохранение — PATCH /api/books/{id}
+ *   11. режим редактирования (GET /books/create?id=N, ссылки «Изменить»
+ *      и «Продолжить»): метаданные подтягиваются из GET /api/books/{id}
+ *      (include=creator+genre+category+owner), файлы — из
+ *      GET /api/books/{id}/contents; сохранение — PATCH /api/books/{id}
  *      (JSON + CSRF, только метаданные), новые файлы прикрепляются
  *      POST /api/books/{id}/contents, удалённые — DELETE .../contents/{id}.
  *      Publish в edit-режиме показывается permissions.js при
@@ -1081,8 +1081,8 @@ import { csrfFetch } from '../../core/csrf.js';
     var dirty = false;
 
     // edit-режим: скрытое поле id (контракт — в шапке book-form.php).
-    // id > 0 → GET /books/new?id=N: метаданные подтягиваются из JSON-блоба
-    // страницы книги, сохранение — PATCH /api/books/{id} (см. submit ниже).
+    // id > 0 → GET /books/create?id=N: метаданные подтягиваются из
+    // GET /api/books/{id}, сохранение — PATCH /api/books/{id} (см. submit ниже).
     // Локальная копия («Восстановить») в edit-режиме не пишется.
     var idField = form.querySelector('input[name="id"]');
     var editId = idField ? (parseInt(idField.value, 10) || 0) : 0;
@@ -2222,10 +2222,8 @@ import { csrfFetch } from '../../core/csrf.js';
     // --------------------------------------------------------
     // EDIT: подтягиваем данные книги и её прикреплённые файлы
     // --------------------------------------------------------
-    // Метаданных в API нет (GET /api/books/{id} не заведён) — единственный
-    // полный источник сама страница книги, где лежит JSON-блоб
-    // [data-book-payload] (book-details.php). То есть делаем один
-    // GET /books/{id} и разбираем блок из ответа.
+    // Метаданные — GET /api/books/{id}?include=...; прикреплённые файлы —
+    // GET /api/books/{id}/contents (loadAttached ниже).
     function setFieldValue(name, value) {
       var el = getField(name);
       if (!el) return;
@@ -2240,7 +2238,7 @@ import { csrfFetch } from '../../core/csrf.js';
       setFieldValue('description', data.description);
       setFieldValue('authorNotes', data.authorNotes);
       setFieldValue('publisher', data.publisher);
-      setFieldValue('pages', data.pages);
+      setFieldValue('pages', data.pages != null ? data.pages : data.pagesCount);
       setFieldValue('isbn', data.isbn);
 
       // Жанр/категория: у справочника «источник истины» — свой current,
@@ -2248,6 +2246,10 @@ import { csrfFetch } from '../../core/csrf.js';
       // option может ещё не существовать, пока список не загружен).
       ['genreId', 'categoryId'].forEach(function (name) {
         var id = data[name];
+        if (id == null) {
+          var nested = data[name === 'genreId' ? 'genre' : 'category'];
+          id = nested && nested.id != null ? nested.id : null;
+        }
         if (!id) return;
         var rerender = catalogRenderers[name];
         if (rerender) rerender(String(id));
@@ -2268,22 +2270,17 @@ import { csrfFetch } from '../../core/csrf.js';
     function hydrateEdit() {
       hydrating = true;
 
-      fetch('/books/' + editId, {
+      fetch('/api/books/' + editId + '?include=creator%2Bgenre%2Bcategory%2Bowner', {
         credentials: 'same-origin',
-        // no-store: страница могла быть закэширована ДО появления блока
-        // [data-book-payload] — тогда бы префилл молча не находил данные.
         cache: 'no-store',
-        headers: { 'Accept': 'text/html' },
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       })
         .then(function (response) {
           if (!response.ok) throw new Error('HTTP ' + response.status);
-          return response.text();
+          return response.json();
         })
-        .then(function (html) {
-          var doc = new DOMParser().parseFromString(html, 'text/html');
-          var node = doc.querySelector('[data-book-payload]');
-          if (!node || !node.textContent) throw new Error('book payload not found');
-          applyBookPayload(JSON.parse(node.textContent));
+        .then(function (body) {
+          applyBookPayload(body && body.data ? body.data : body);
           return loadAttached();
         })
         .then(function () { finishHydrating(0); })

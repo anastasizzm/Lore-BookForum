@@ -21,6 +21,7 @@
  *
  * Ожидаемые переменные от контроллера:
  *   $article — объект App\Models\Publications\Article
+ *   $authors — список авторов (роль AUTHOR_ROLE_ID) либо владелец, если роли не назначены
  *   $comments — массив постов (те же поля, что в feed-list.php);
  *               контроллер его НЕ передаёт — book.js подгружает комментарии
  *               сам из GET /api/posts?publication={id}&include=creator (P0-5)
@@ -70,6 +71,14 @@ $str = static function ($v): string {
     return '';
 };
 
+// Чтение поля и из объекта, и из массива (тест-роут /pages/test передаёт
+// данные вьюхи query-массивами, объектов там нет).
+$get = static function ($src, string $key, $default = null) {
+    if (is_array($src)) return array_key_exists($key, $src) ? $src[$key] : $default;
+    if (is_object($src)) return $src->$key ?? $default;
+    return $default;
+};
+
 /* ---------- Скалярные значения ---------- */
 
 // id статьи: и из объекта, и из массива (тест-роут /pages/test отдаёт
@@ -117,24 +126,40 @@ if (($article->createdAt ?? null) instanceof \DateTimeInterface) {
 
 /* ---------- Автор ---------- */
 
-$authorName = '';
-if (($article->creator ?? null) !== null) {
-    $authorName = trim(($article->creator->name ?? '') . ' ' . ($article->creator->surname ?? ''));
-    if ($authorName === '') {
-        $authorName = (string) ($article->creator->username ?? '');
+$authorNames = [];
+foreach (($authors ?? []) as $author) {
+    $name = trim((string) $get($author, 'name', '') . ' ' . (string) $get($author, 'surname', ''));
+    if ($name === '') {
+        $name = (string) $get($author, 'username', '');
+    }
+    if ($name !== '') $authorNames[] = $name;
+}
+
+// Без назначенных ролей авторов показываем владельца публикации (не creator).
+if ($authorNames === []) {
+    $owner = $get($article, 'owner', null);
+    if ($owner !== null) {
+        $name = trim((string) $get($owner, 'name', '') . ' ' . (string) $get($owner, 'surname', ''));
+        if ($name === '') {
+            $name = (string) $get($owner, 'username', '');
+        }
+        if ($name !== '') $authorNames[] = $name;
     }
 }
+$authorName = implode(', ', $authorNames);
 
 /* ---------- Владелец публикации (для кнопок Edit/Delete/Publish) ----------
  * Как в book-details: глобальные /api/publications/rules owner-override не
- * отдают, поэтому «это моя статья» считаем по creator.id и отдаём в
+ * отдают, поэтому «это моя статья» считаем по owner_id и отдаём в
  * details-menu как $isOwner — там он рендерится в data-requires-owner,
  * и permissions.js складывает признак с правилами.
  */
-$creatorObj = is_object($article) ? ($article->creator ?? null) : null;
-$creatorId  = is_object($creatorObj) ? (int) ($creatorObj->id ?? 0) : 0;
+$ownerId  = (int) $get($article, 'ownerId', 0);
+if ($ownerId <= 0) {
+    $ownerId = (int) $get($get($article, 'owner', null), 'id', 0);
+}
 $viewerId   = (int) ($currentUserId ?? 0);
-$isOwnerPub = $viewerId > 0 && $creatorId > 0 && $viewerId === $creatorId;
+$isOwnerPub = $viewerId > 0 && $ownerId > 0 && $viewerId === $ownerId;
 
 /* ---------- Статус публикации (бейдж «Черновик» + publish-bar) ----------
  * Приоритет — явный $status от контроллера, иначе поле модели
@@ -276,31 +301,10 @@ if (!empty($iconId)) {
 }
 
 /* ---------- Данные статьи для формы редактирования ----------
- * Веб-роута /articles/{id}/edit нет, поэтому полная форма (article-form)
- * забирает этот JSON со страницы статьи и префиллит поля. Контент/отрывок
- * форма догружает отдельно из GET /api/articles/{id}/content.
+ * Форма правки (/articles/create?id=N) берёт метаданные из
+ * GET /api/articles/{id}?include=..., а текст/отрывок — отдельно из
+ * GET /api/articles/{id}/content. Серверный JSON-блок больше не нужен.
  */
-$articleMode = ($contentMode instanceof \App\Models\Enums\ArticleContentMode)
-    ? $contentMode->value
-    : ($isBookExcerpt ? 'book' : 'text');
-$articleTypeId = (int) (is_object($article) ? ($article->type->id ?? 0) : 0);
-$articleGenreId = (int) (is_object($article) && method_exists($article, 'getGenreId')
-    ? $article->getGenreId()
-    : 0);
-
-$articlePayload = [
-    'id'          => $articleId,
-    'title'       => (string) ($article->title ?? ''),
-    'description' => $annotation,
-    'authorNotes' => $authorNote,
-    'genreId'     => $articleGenreId,
-    'typeId'      => $articleTypeId,
-    'doi'         => $doi,
-    'iconId'      => $iconIdStr,
-    'mode'        => $articleMode === 'book' ? 'excerpt' : 'standalone',
-    'bookId'      => $bookId,
-    'bookTitle'   => $bookTitle,
-];
 ?>
 <?php $view->extends('main'); ?>
 
@@ -808,14 +812,6 @@ if ($seoDescription === '') {
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-  <!-- Метаданные статьи для полной формы редактирования:
-       /articles/create?id={id}#step-1|#step-2. article-form.js находит блок
-       через fetch этой страницы и префиллит поля; текст/отрывок — отдельно
-       из GET /api/articles/{id}/content. -->
-  <script type="application/json" data-article-payload><?= json_encode(
-      $articlePayload,
-      JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
-  ) ?></script>
   <!-- Вся клиентская логика страницы статьи (меню, читалка, роли,
        публикация, комментарии) — в pages/article-details.js. -->
   <script type="module" src="<?= $view->asset('js/pages/article-details.js') ?>"></script>

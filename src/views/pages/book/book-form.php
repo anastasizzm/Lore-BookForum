@@ -69,10 +69,9 @@ $langField = $langQuery !== null && $langQuery !== ''
  *   Поэтому payload /api/books/new собирается из полей формы, а файлы
  *   book-form.js передаст отдельным запросом (см. F2-02 ниже).
  *
- *   РЕЖИМ РЕДАКТИРОВАНИЯ (?id=N): веб-роута /books/{id}/edit и
- *   GET /api/books/{id} нет (роуты и app/ для фронта заморожены), поэтому
+ *   РЕЖИМ РЕДАКТИРОВАНИЯ (?id=N): веб-роута /books/{id}/edit нет, поэтому
  *   ссылки «Изменить» (details-menu) и «Продолжить» (card-draft) ведут на
- *   /books/new?id=N#step-1|#step-2 — эта вьюха читает $_GET['id'] и
+ *   /books/create?id=N#step-1|#step-2 — эта вьюха читает $_GET['id'] и
  *   рендерит скрытое поле id + data-book-id, а $book по-прежнему не нужен.
  *   Три блока правки (подменю «Изменить» на странице книги):
  *     1. метаданные — шаг 1 этой формы (title, жанр, категория,
@@ -80,8 +79,8 @@ $langField = $langQuery !== null && $langQuery !== ''
  *     2. содержание — шаг 2 (аннотация, заметки автора, файлы);
  *     3. роли — data-roles-open на странице книги (publication-roles.js),
  *        в эту форму не входят.
- *   Данные для префилла: book-form.js делает GET /books/{N} и читает
- *   JSON-блоб [data-book-payload] (book-details.php); файлы — из
+ *   Данные для префилла: book-form.js делает GET /api/books/{id} с
+ *   include=creator+genre+category+owner; файлы — из
  *   GET /api/books/{id}/contents. Сохранение — PATCH /api/books/{id}
  *   (JSON + CSRF): title, description, authorNotes, genreId, categoryId,
  *   publisher, pages, isbn, iconId — только метаданные, contentIds[] и

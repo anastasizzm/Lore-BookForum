@@ -2,8 +2,9 @@
 /**
  * Ожидаемые переменные от контроллера:
  *   $book — объект App\Models\Publications\Book
- *           (id, title, createdAt, iconId, creator, genre + опционально: rating, savesCount,
+ *           (id, title, createdAt, iconId, owner, ownerId, genre + опционально: rating, savesCount,
  *            isbn, annotation, authorNote, series, category, tableOfContents, isSaved, readingStatus)
+ *   $authors — список авторов (роль AUTHOR_ROLE_ID) либо владелец, если роли не назначены
  *   $comments — массив постов (те же поля, что в feed-list.php);
  *               контроллер его НЕ передаёт — book.js подгружает комментарии
  *               сам из GET /api/posts?publication={id}&include=creator (P0-5)
@@ -119,25 +120,49 @@ if (($book->createdAt ?? null) instanceof \DateTimeInterface) {
 
 /* ---------- Автор ---------- */
 
-$authorName = '';
-if (($book->creator ?? null) !== null) {
-    $authorName = trim(($book->creator->name ?? '') . ' ' . ($book->creator->surname ?? ''));
-    if ($authorName === '') {
-        $authorName = (string) ($book->creator->username ?? '');
+// Чтение поля и из объекта, и из массива (тест-роут /pages/test передаёт
+// данные вьюхи query-массивами, объектов там нет).
+$get = static function ($src, string $key, $default = null) {
+    if (is_array($src)) return array_key_exists($key, $src) ? $src[$key] : $default;
+    if (is_object($src)) return $src->$key ?? $default;
+    return $default;
+};
+
+$authorNames = [];
+foreach (($authors ?? []) as $author) {
+    $name = trim((string) $get($author, 'name', '') . ' ' . (string) $get($author, 'surname', ''));
+    if ($name === '') {
+        $name = (string) $get($author, 'username', '');
+    }
+    if ($name !== '') $authorNames[] = $name;
+}
+
+// Без назначенных ролей авторов показываем владельца публикации (не creator).
+if ($authorNames === []) {
+    $owner = $get($book, 'owner', null);
+    if ($owner !== null) {
+        $name = trim((string) $get($owner, 'name', '') . ' ' . (string) $get($owner, 'surname', ''));
+        if ($name === '') {
+            $name = (string) $get($owner, 'username', '');
+        }
+        if ($name !== '') $authorNames[] = $name;
     }
 }
+$authorName = implode(', ', $authorNames);
 
 /* ---------- Владелец публикации (для кнопок Edit/Delete/Publish) ----------
  * Глобальные /api/publications/rules НЕ содержат owner-override (он есть только в
  * per-publication правилах, у которых эндпоинта нет). Поэтому «это моя
- * книга» считаем здесь по creator.id и отдаём в details-menu как $isOwner —
+ * книга» считаем здесь по owner_id и отдаём в details-menu как $isOwner —
  * там он рендерится в data-requires-owner, и permissions.js складывает
  * этот признак с правилами.
  */
-$creatorObj = is_object($book) ? ($book->creator ?? null) : null;
-$creatorId  = is_object($creatorObj) ? (int) ($creatorObj->id ?? 0) : 0;
+$ownerId  = (int) $get($book, 'ownerId', 0);
+if ($ownerId <= 0) {
+    $ownerId = (int) $get($get($book, 'owner', null), 'id', 0);
+}
 $viewerId   = (int) ($currentUserId ?? 0);
-$isOwnerPub = $viewerId > 0 && $creatorId > 0 && $viewerId === $creatorId;
+$isOwnerPub = $viewerId > 0 && $ownerId > 0 && $viewerId === $ownerId;
 
 /* ---------- Жанр / категория / серия / ISBN ---------- */
 
@@ -227,14 +252,6 @@ $meAvatar = (string) ($me->avatar ?? '');
 
 /* ---------- Черновик / публикация / права редактирования ---------- */
 
-// Чтение поля и из объекта, и из массива (тест-роут /pages/test передаёт
-// данные вьюхи query-массивами, объектов там нет).
-$get = static function ($src, string $key, $default = null) {
-    if (is_array($src)) return array_key_exists($key, $src) ? $src[$key] : $default;
-    if (is_object($src)) return $src->$key ?? $default;
-    return $default;
-};
-
 // Статус публикации: приоритет — явный $status от контроллера.
 // Publication::$status — это enum PublicationStatus, а не строка: приводим
 // BackedEnum/Stringable к значению, иначе черновик никогда не распознавался
@@ -255,27 +272,10 @@ $isDraft   = $status === 'draft';
 
 /* ---------- Данные книги для формы редактирования (book-form.js) ----------
  *
- * В API нет GET /api/books/{id}, а веб-роута /books/{id}/edit тоже нет —
- * единственное полное место с метаданными — сама страница книги. Поэтому
- * отдаём их блоком JSON: ссылка «Изменить» (details-menu.php) ведёт на
- * /books/new?id={id}#step-1|#step-2, книга-форма забирает блок одним
- * запросом страницы и префиллит поля; сохранение — PATCH /api/books/{id}.
- *
- * genre/category в модели — объекты, для <select> нужен id; pages в модели
- * называется pagesCount. iconId — строка uuid (пусто, если обложки нет).
+ * Форма правки (/books/create?id=N) берёт метаданные из
+ * GET /api/books/{id}?include=..., файлы — из GET /api/books/{id}/contents.
+ * Серверный JSON-блок больше не нужен.
  */
-$bookPayload = [
-    'id'          => $bookId,
-    'title'       => (string) $get($book, 'title', ''),
-    'description' => (string) $get($book, 'description', ''),
-    'authorNotes' => $authorNote,
-    'genreId'     => (int) $get($get($book, 'genre', null), 'id', 0),
-    'categoryId'  => (int) $get($get($book, 'category', null), 'id', 0),
-    'publisher'   => (string) $get($book, 'publisher', ''),
-    'pages'       => (int) ($get($book, 'pagesCount', null) ?? $get($book, 'pages', 0)),
-    'isbn'        => (string) ($get($book, 'isbn', '') ?? ''),
-    'iconId'      => $iconIdStr,
-];
 ?>
 <?php $view->extends('main'); ?>
 
@@ -763,13 +763,6 @@ if ($seoDescription === '') {
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-  <!-- Метаданные книги для формы редактирования (book-form.js): book-form
-       открывается как /books/new?id={id}, находит блок через fetch этой же
-       страницы и префиллит поля. Контракт полей — в $bookPayload выше. -->
-  <script type="application/json" data-book-payload><?= json_encode(
-      $bookPayload,
-      JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
-  ) ?></script>
   <!-- Вся клиентская логика страницы книги (меню, роли, публикация,
        комментарии, контент) — в pages/book-details.js. -->
   <script type="module" src="<?= $view->asset('js/pages/book-details.js') ?>"></script>

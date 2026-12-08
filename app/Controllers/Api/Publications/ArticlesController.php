@@ -7,6 +7,7 @@ use App\Services\Permissions\PublicationPermissionsService;
 use App\Services\Publications\ArticlesService;
 
 use App\Models\Queries\Publications\ArticlesListQuery;
+use App\Models\Queries\PropertiesQuery;
 use App\Extensions\Parsers\RouteParamParser;
 use App\Forms\Publications\ArticleForm;
 use App\Forms\Publications\ArticlePatchForm;
@@ -22,6 +23,7 @@ use App\Http\HttpContext;
 use App\Http\HttpException;
 use App\Exceptions\ValidationException;
 use App\Http\UrlGenerator;
+use App\Models\Errors\Error;
 
 use App\ErrorCodes;
 use App\Constants;
@@ -51,6 +53,22 @@ final class ArticlesController extends PublicationsController
                 'pageSize' => $paginatedList->getPageSize(),
                 'hasNext' => $paginatedList->hasNext(),
             ]);
+    }
+
+    public function retrieve(HttpContext $context, string $id)
+    {
+        $articleId = RouteParamParser::positiveInt(['id' => $id], 'id');
+
+        $userId = $context->attribute(Constants::USER_ID_ATTR);
+        if (empty($userId))
+            return $this->jsonError(new Error(ErrorCodes::UNAUTHORIZED, "Authorize first"), 401);
+
+        $props = PropertiesQuery::fromInput($context->request->query);
+        $item = $this->service->retrieveWithContext($articleId, $props, $userId);
+        if ($item === NULL)
+            return $this->jsonError(new Error(ErrorCodes::NOT_FOUND, "Not found"), 404);
+
+        return $this->jsonObject($item);
     }
 
     public function getContent(HttpContext $context, string $id)

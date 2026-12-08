@@ -7,6 +7,7 @@ use App\Services\Permissions\PublicationPermissionsService;
 use App\Services\Publications\BooksService;
 
 use App\Models\Queries\Publications\BooksListQuery;
+use App\Models\Queries\PropertiesQuery;
 use App\Forms\Publications\BookForm;
 use App\Forms\Publications\BookContentForm;
 use App\Forms\Publications\RateForm;
@@ -51,6 +52,22 @@ final class BooksController extends PublicationsController
                 'pageSize' => $paginatedList->getPageSize(),
                 'hasNext' => $paginatedList->hasNext(),
             ]);
+    }
+
+    public function retrieve(HttpContext $context, string $id)
+    {
+        $bookId = RouteParamParser::positiveInt(['id' => $id], 'id');
+
+        $userId = $context->attribute(Constants::USER_ID_ATTR);
+        if (empty($userId))
+            return $this->jsonError(new Error(ErrorCodes::UNAUTHORIZED, "Authorize first"), 401);
+
+        $props = PropertiesQuery::fromInput($context->request->query);
+        $item = $this->service->retrieveWithContext($bookId, $props, $userId);
+        if ($item === NULL)
+            return $this->jsonError(new Error(ErrorCodes::NOT_FOUND, "Not found"), 404);
+
+        return $this->jsonObject($item);
     }
 
     public function listContents(HttpContext $context, string $id)

@@ -5,6 +5,8 @@ namespace App\Controllers\Publications;
 
 use App\Controllers\Controller;
 
+use App\Controllers\Api\Publications\ArticlesController as ApiArticlesController;
+
 use App\Services\Users\UsersService;
 use App\Services\Publications\ArticlesService;
 use App\Services\Publications\BooksService;
@@ -42,7 +44,8 @@ final class ArticlesController extends Controller
         private readonly ArticlesService $articlesService,
         private readonly BooksService $booksService,
         private readonly Translator $translator,
-        private readonly UrlGenerator $url
+        private readonly UrlGenerator $url,
+        private readonly ApiArticlesController $apiArticles
     ){}
 
     public function list(HttpContext $context){
@@ -212,13 +215,21 @@ final class ArticlesController extends Controller
         if (empty($userId))
             return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
 
-        $propsQ = PropertiesQuery::fromRaw("creator+genre+type+book");
+        $propsQ = PropertiesQuery::fromRaw("creator+genre+type+book+owner");
 
         $userContext = $this->usersService->loadContext($userId);
         try{
             $item = $this->articlesService->retrieveWithContext($articleId, $propsQ, $userId);
             if ($item === null)
                 return $this->renderNotFound();
+
+            // Авторы — из того же эндпоинта, что и API getAuthors. Если роли
+            // авторов не назначены, показываем владельца публикации.
+            $authors = $this->apiArticles->getAuthorsList($articleId);
+            if ($authors === []) {
+                $owner = $item->item()->owner ?? null;
+                $authors = $owner !== null ? [$owner] : [];
+            }
 
             // ContentData (book source + page range + text) is a separate model
             // from Article and is not loaded by the retrieve query. Load it once
@@ -233,6 +244,7 @@ final class ArticlesController extends Controller
             return $this->render('article/article-details', [
                 'wrapper' => $item,
                 'contentData' => $contentData,
+                'authors' => $authors,
                 'user' => $userContext
             ]);
         }

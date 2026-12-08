@@ -5,6 +5,8 @@ namespace App\Controllers\Publications;
 
 use App\Controllers\Controller;
 
+use App\Controllers\Api\Publications\BooksController as ApiBooksController;
+
 use App\Services\Users\UsersService;
 use App\Services\Publications\BooksService;
 
@@ -39,7 +41,8 @@ final class BooksController extends Controller
         private readonly UsersService $usersService,
         private readonly BooksService $booksService,
         private readonly Translator $translator,
-        private readonly UrlGenerator $url
+        private readonly UrlGenerator $url,
+        private readonly ApiBooksController $apiBooks
     ){}
 
     public function list(HttpContext $context){
@@ -207,16 +210,25 @@ final class BooksController extends Controller
         if (empty($userId))
             return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
 
-        $propsQ = PropertiesQuery::fromRaw("creator+genre+category");
+        $propsQ = PropertiesQuery::fromRaw("creator+genre+category+owner");
 
         $userContext = $this->usersService->loadContext($userId);
         try{
             $item = $this->booksService->retrieveWithContext($bookId, $propsQ, $userId);
             if ($item === null)
                 return $this->renderNotFound();
-            
+
+            // Авторы — из того же эндпоинта, что и API getAuthors. Если роли
+            // авторов не назначены, показываем владельца публикации.
+            $authors = $this->apiBooks->getAuthorsList($bookId);
+            if ($authors === []) {
+                $owner = $item->item()->owner ?? null;
+                $authors = $owner !== null ? [$owner] : [];
+            }
+
             return $this->render('book/book-details', [
                 'wrapper' => $item,
+                'authors' => $authors,
                 'user' => $userContext
             ]);
         }
