@@ -31,6 +31,9 @@ final class PostsScriptDirector extends ScriptDirector
     {
         $this->startTemp('comments');
         $this->tempBuilder->addJoin('INNER JOIN publications ON publications.id = comments.publication_id');
+        // Посты удалённых публикаций не должны появляться в лентах/профилях:
+        // иначе карточка ведёт на страницу, которую политика чтения закрывает 403.
+        $this->tempBuilder->addWhere('publications.is_active');
         return $this;
     }
 

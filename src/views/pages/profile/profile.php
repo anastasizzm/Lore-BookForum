@@ -89,6 +89,21 @@ if ($cuInitials === '') {
         <p class="profile-header__username">@<?= $view->e($userData->username ?? '') ?></p>
       </div>
 
+      <?php if (!$isOwner && $user): ?>
+        <button type="button" class="btn-icon profile-header__report"
+                data-report-open
+                data-report-type="user"
+                data-report-id="<?= (int) ($userData->id ?? 0) ?>"
+                data-report-label="<?= $view->e($displayName) ?>"
+                aria-label="<?= $tr('common.js.report') ?>"
+                title="<?= $tr('common.js.report') ?>">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M5 21V4.5C8.5 2.5 11.5 6.5 19 4.5V14.5C11.5 16.5 8.5 12.5 5 14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 21v-6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      <?php endif; ?>
+
       <?php if ($canEdit): ?>
         <!-- Роут users.profile.edit (с develop: /users/{userId}/edit);
              $url — обёртка, добавляющая ?lang= к ссылке -->

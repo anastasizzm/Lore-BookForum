@@ -40,6 +40,8 @@
 $type     = $type ?? 'book';
 $id       = (int) ($id ?? 0);
 $isOwner  = !empty($isOwner);
+$canReport = !empty($canReport);
+$reportLabel = (string) ($reportLabel ?? '');
 
 $isBook    = $type === 'book';
 // Веб-роута /{books|articles}/{id}/edit в config/routes.php нет (роуты
@@ -112,6 +114,18 @@ $editLabel = $isBook ? $view->t('common.book.edit') : $view->t('common.roles.edi
             data-pub-id="<?= $id ?>">
       <?= $view->e($view->t('common.roles.edit_users')) ?>
     </button>
+
+    <!-- Жалоба на публикацию: видна всем, кроме владельца. -->
+    <?php if ($canReport && $id > 0): ?>
+      <button type="button"
+              class="details-menu__item details-menu__item--danger"
+              data-report-open
+              data-report-type="publication"
+              data-report-id="<?= $id ?>"
+              data-report-label="<?= $view->e($reportLabel) ?>">
+        <?= $view->e($view->t('common.js.report')) ?>
+      </button>
+    <?php endif; ?>
 
     <!-- Кнопка Delete -->
     <button type="button"

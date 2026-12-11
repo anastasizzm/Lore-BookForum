@@ -13,6 +13,7 @@ import { initRoleNew } from './features/roles/create/modal.js';
 import { initRoles } from './features/roles/table.js';
 import { initUsersList } from './features/users/list.js';
 import { initUserRoles } from './features/users/roles/index.js';
+import { initReportsList } from './features/reports/list.js';
 
 function initAdmin() {
   initSearch();
@@ -26,6 +27,7 @@ function initAdmin() {
   initCommentsList();
   initBooksList();
   initArticlesList();
+  initReportsList();
 }
 
 if (document.readyState === 'loading') {

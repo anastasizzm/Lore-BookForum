@@ -165,7 +165,9 @@ function load(reset) {
   if (st.more) st.more.disabled = true;
   setStatus(tx('admin.comments_loading', 'Loading comments…'));
 
-  var qs = 'page=' + st.page + '&ps=' + st.ps + (st.query ? '&q=' + encodeURIComponent(st.query) : '');
+  var qs = 'page=' + st.page + '&ps=' + st.ps +
+    '&include=creator%2Bpublication' +
+    (st.query ? '&q=' + encodeURIComponent(st.query) : '');
   return apiFetch('GET', '/api/posts?' + qs).then(function (r) {
     if (seq !== st.seq) return;
     st.loading = false;

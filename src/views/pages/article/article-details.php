@@ -358,6 +358,8 @@ if ($seoDescription === '') {
         'type'    => 'article',
         'id'      => $articleId,
         'isOwner' => $isOwnerPub,
+        'canReport' => $viewerId > 0 && !$isOwnerPub,
+        'reportLabel' => (string) $get($article, 'title', ''),
     ]); ?>
   </div>
 

@@ -23,6 +23,9 @@
   <!-- Универсальная плашка подтверждения (Log out, удаление поста и т.п.) -->
   <?php $view->include('confirm-modal'); ?>
 
+  <!-- Окно жалобы: открывается кнопками [data-report-open] на постах/профилях/публикациях -->
+  <?php $view->include('report-dialog'); ?>
+
   <?php /* Плавающая «+» (создать статью / книгу). Скрыть на странице: $view->setBlock('hideFab', '1') */ ?>
   <?php $view->include('fab'); ?>
 

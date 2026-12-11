@@ -225,6 +225,11 @@ import { items as extractItems } from '../../core/api.js';
                       DOTS_SVG +
                     '</button>' +
                     '<div class="comment-card__menu" data-c-menu hidden>' +
+                      (Number(cu.id) && Number(cu.id) !== Number(userId)
+                        ? '<button type="button" class="comment-card__menu-item comment-card__menu-item--danger" data-c-report' +
+                          ' data-report-open data-report-type="post" data-report-id="' + postId + '"' +
+                          ' data-report-label="' + escapeHtml(userName) + '">' + t('js.report') + '</button>'
+                        : '') +
                       // Удаление — только автору (syncPostMenu).
                       '<button type="button" class="comment-card__menu-item comment-card__menu-item--danger"' +
                               ' data-c-delete hidden>' + t('js.delete') + '</button>' +

@@ -67,6 +67,12 @@ return function(Router $router)
     $router->put('/api/articles/{id}/content', [App\Controllers\Api\Publications\ArticlesController::class, 'updateContent'], 'api.articles.content.update', UpdateContentPublicationOperation::class);
     $router->post('/api/articles/{id}/publish', [App\Controllers\Api\Publications\ArticlesController::class, 'publish'], 'api.articles.publish', UpdateMetaPublicationOperation::class);
 
+    // Reports
+    $router->post('/api/reports', [App\Controllers\Api\Reports\ReportsController::class, 'create'], 'api.reports.create', AuthPolicy::Verified);
+    $router->get('/api/reports', [App\Controllers\Api\Reports\ReportsController::class, 'list'], 'api.reports', AuthPolicy::Verified);
+    $router->post('/api/reports/{id}/solve', [App\Controllers\Api\Reports\ReportsController::class, 'solve'], 'api.reports.solve', AuthPolicy::Verified);
+    $router->post('/api/reports/{id}/discard', [App\Controllers\Api\Reports\ReportsController::class, 'discard'], 'api.reports.discard', AuthPolicy::Verified);
+
 
     $router->get('/api/publications/rules', [App\Controllers\Api\Publications\PublicationPermissionsController::class, 'getCommonRules'], 'api.publication.rules', AuthPolicy::Auth);
     $router->get('/api/publications/{publicationId}/roles', [App\Controllers\Api\Publications\PublicationPermissionsController::class, 'getRoles'], 'api.publication.roles', ControlRPPublicationOperation::class);

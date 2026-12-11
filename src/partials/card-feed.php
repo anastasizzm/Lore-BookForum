@@ -93,9 +93,13 @@ $liked = (bool) ($liked ?? false);
               <div class="comment-card__text"><?= nl2br($view->e($text)) ?></div>
             </div>
 
-            <!-- Меню поста «три точки»: только удаление автором.
-                 Пунктов жалоб нет (B-10); видимость гонит comments.js. -->
-            <?php $view->include('comment-menu', ['variant' => 'post']); ?>
+            <!-- Меню поста «три точки»: удаление автором + жалоба остальным. -->
+            <?php $view->include('comment-menu', [
+                'variant' => 'post',
+                'canReport' => $currentUserId > 0 && $currentUserId !== $userId,
+                'reportId' => $postId,
+                'reportLabel' => $userName,
+            ]); ?>
           </div>
 
           <div class="comment-card__footer">

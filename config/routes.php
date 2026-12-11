@@ -115,4 +115,8 @@ return function(Router $router)
     $router->get('/admin/users', [App\Controllers\Additional\AdminPanelController::class, 'getUsers'], 'admin.users', ManagePeopleSystemOperation::class);
     $router->get('/admin/roles', [App\Controllers\Additional\AdminPanelController::class, 'getSystemRoles'], 'admin.roles', ManageRolesSystemOperation::class);
     $router->get('/admin/all-roles', [App\Controllers\Additional\AdminPanelController::class, 'roles'], 'admin.all-roles', ManageRolesSystemOperation::class);
+    $router->get('/admin/reports', [App\Controllers\Additional\AdminPanelController::class, 'reports'], 'admin.reports', AuthPolicy::Verified);
+    $router->get('/admin/reports/users', [App\Controllers\Additional\AdminPanelController::class, 'reportsUsers'], 'admin.reports.users', AuthPolicy::Verified);
+    $router->get('/admin/reports/posts', [App\Controllers\Additional\AdminPanelController::class, 'reportsPosts'], 'admin.reports.posts', AuthPolicy::Verified);
+    $router->get('/admin/reports/publications', [App\Controllers\Additional\AdminPanelController::class, 'reportsPublications'], 'admin.reports.publications', AuthPolicy::Verified);
 };

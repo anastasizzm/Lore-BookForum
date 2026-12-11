@@ -22,6 +22,8 @@
 $variant  = $variant ?? 'comment';
 $isReply  = $variant === 'reply';
 $kind     = in_array($variant, ['post', 'comment', 'reply'], true) ? $variant : 'comment';
+$canReport = !empty($canReport) && $kind === 'post';
+$reportId  = (int) ($reportId ?? 0);
 $wrapClass = 'comment-card__actions' . ($isReply ? ' comment-reply__actions' : '');
 ?>
 <div class="<?= $view->e($wrapClass) ?>" data-c-menu-wrap hidden>
@@ -35,6 +37,16 @@ $wrapClass = 'comment-card__actions' . ($isReply ? ' comment-reply__actions' : '
     </svg>
   </button>
   <div class="comment-card__menu" data-c-menu hidden>
+    <?php if ($canReport && $reportId > 0): ?>
+      <button type="button" class="comment-card__menu-item comment-card__menu-item--danger"
+              data-c-report
+              data-report-open
+              data-report-type="post"
+              data-report-id="<?= $reportId ?>"
+              data-report-label="<?= $view->e((string) ($reportLabel ?? '')) ?>">
+        <?= $view->e($view->t('common.js.report')) ?>
+      </button>
+    <?php endif; ?>
     <!-- Удаление — только автору: comments.js прячет пункт, если
          data-author-id корня не совпал с моим id -->
     <button type="button" class="comment-card__menu-item comment-card__menu-item--danger"

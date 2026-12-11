@@ -1,75 +1,76 @@
 <?php
 /**
- * admin/dashboard — админ-дашборд (сетка разделов).
+ * admin/dashboard — админ-дашборд (блоки разделов).
  *
- * Ссылки карточек строятся по именам роутов из config/routes.php
- * (блок «Admin»): $view->url('admin.users') и т.д.
+ * Блоки: Content / Reports / Permissions / Dictionaries. Внутри блока —
+ * сетка карточек. Блок показывается, только если у пользователя есть доступ
+ * хотя бы к одной карточке (fail-closed: карточки скрыты до permissions.js).
  *
- *   admin.users       → /admin/users
- *   admin.books       → /admin/books
- *   admin.articles    → /admin/articles
- *   admin.posts       → /admin/posts       (карточка «Комментарии»)
- *   admin.genres      → /admin/genres
- *   admin.categories  → /admin/categories
- *   admin.types       → /admin/types
- *   admin.roles       → /admin/roles
- *   admin.all-roles   → /admin/all-roles
+ * Права на карточки отчётов приходят с сервера ($allowed), потому что
+ * publication.delete / post.delete в permissions.js owner-scoped и не
+ * описывают системное право удалять чужие публикации/посты.
  *
- * ПРАВА: права текущего пользователя приходят в сайдбар вместе с контекстом,
- * а карточки скрываются на клиенте через permissions.js по реальным правилам
- * GET /api/system/rules. 'requires' — ключ из public/assets/js/core/global/permissions.js.
- * Если правила не загрузились, карточка остаётся скрытой (fail-closed).
+ * Счётчики API админки не отдаёт — цифры не показываем.
  *
- * СЧЁТЧИКИ: API админки их не отдаёт, поэтому цифры не показываем вовсе —
- * вместо выдуманных «—».
- *
- * Стили — public/assets/css/admin.css (.admin-grid, .admin-card).
+ * Стили — public/assets/css/admin.css (.admin-block, .admin-grid, .admin-card).
  */
 
 $view->extends('main');
 $tr = static fn(string $key, array $p = []): string => $view->e($view->t($key, $p));
 
-// ---- Разделы дашборда. Счётчики API не отдаёт — цифры не рисуем. ----
-// 'route'    — имя роута (url() генерирует адрес с учётом языка/префикса);
-// 'requires' — ключ permissions.js, по которому карточку показывать;
-// 'href'     — запасной адрес, пока роута нет.
-$cards = [
-    ['route' => 'admin.users',      'requires' => 'system.managePeople',      'title' => $tr('common.admin.card_users'),      'hint' => $tr('common.admin.card_users_hint')],
-    ['route' => 'admin.books',      'requires' => 'publication.control',      'title' => $tr('common.admin.card_books'),      'hint' => $tr('common.admin.card_books_hint')],
-    ['route' => 'admin.articles',   'requires' => 'publication.control',      'title' => $tr('common.admin.card_articles'),   'hint' => $tr('common.admin.card_articles_hint')],
-    // «Комментарии» в админке — это посты: роут admin.posts
-    ['route' => 'admin.posts',      'requires' => 'post.control',             'title' => $tr('common.admin.card_comments'),   'hint' => $tr('common.admin.card_comments_hint')],
-    // Справочники (Genres / Categories / Types)
-    ['route' => 'admin.genres',     'requires' => 'system.manageAdditionals', 'title' => $tr('common.admin.card_genres'),     'hint' => $tr('common.admin.card_genres_hint')],
-    ['route' => 'admin.categories', 'requires' => 'system.manageAdditionals', 'title' => $tr('common.admin.card_categories'), 'hint' => $tr('common.admin.card_categories_hint')],
-    ['route' => 'admin.types',      'requires' => 'system.manageAdditionals', 'title' => $tr('common.admin.card_types'),      'hint' => $tr('common.admin.card_types_hint')],
-
-    // Системные роли → admin/roles.php
-    ['route' => 'admin.roles',
-     'requires' => 'system.manageRoles',
-     'title' => $tr('common.admin.roles_title'),          // "Системные роли"
-     'hint'  => $tr('common.admin.roles_subtitle')],      // "Права ролей на всём форуме"
-
-    // Все роли → admin/all-roles.php
-    ['route' => 'admin.all-roles',
-     'requires' => 'system.manageRoles',
-     'title' => $tr('common.admin.all_roles_card_title'), // "Все роли"
-     'hint'  => $tr('common.admin.all_roles_card_text')], // "Названия ролей и их видимость"
+// ---- Блоки и карточки. 'requires' — ключ permissions.js. ----
+$blocks = [
+    [
+        'title' => $tr('common.admin.block_content'),
+        'cards' => [
+            ['route' => 'admin.users',    'requires' => 'system.managePeople',      'title' => $tr('common.admin.card_users'),    'hint' => $tr('common.admin.card_users_hint')],
+            ['route' => 'admin.books',    'requires' => 'publication.control',      'title' => $tr('common.admin.card_books'),    'hint' => $tr('common.admin.card_books_hint')],
+            ['route' => 'admin.articles', 'requires' => 'publication.control',      'title' => $tr('common.admin.card_articles'), 'hint' => $tr('common.admin.card_articles_hint')],
+            ['route' => 'admin.posts',    'requires' => 'post.control',             'title' => $tr('common.admin.card_posts'),    'hint' => $tr('common.admin.card_posts_hint')],
+        ],
+    ],
+    [
+        'title' => $tr('common.admin.block_reports'),
+        'cards' => [
+            ['route' => 'admin.reports.users',        'title' => $tr('common.admin.card_user_reports'),        'hint' => $tr('common.admin.card_user_reports_hint')],
+            ['route' => 'admin.reports.posts',        'title' => $tr('common.admin.card_post_reports'),        'hint' => $tr('common.admin.card_post_reports_hint')],
+            ['route' => 'admin.reports.publications', 'title' => $tr('common.admin.card_publication_reports'), 'hint' => $tr('common.admin.card_publication_reports_hint')],
+        ],
+    ],
+    [
+        'title' => $tr('common.admin.block_permissions'),
+        'cards' => [
+            ['route' => 'admin.all-roles', 'requires' => 'system.manageRoles', 'title' => $tr('common.admin.all_roles_card_title'), 'hint' => $tr('common.admin.all_roles_card_text')],
+            ['route' => 'admin.roles',     'requires' => 'system.manageRoles', 'title' => $tr('common.admin.roles_title'),          'hint' => $tr('common.admin.roles_subtitle')],
+        ],
+    ],
+    [
+        'title' => $tr('common.admin.block_dictionaries'),
+        'cards' => [
+            ['route' => 'admin.genres',     'requires' => 'system.manageAdditionals', 'title' => $tr('common.admin.card_genres'),     'hint' => $tr('common.admin.card_genres_hint')],
+            ['route' => 'admin.categories', 'requires' => 'system.manageAdditionals', 'title' => $tr('common.admin.card_categories'), 'hint' => $tr('common.admin.card_categories_hint')],
+            ['route' => 'admin.types',      'requires' => 'system.manageAdditionals', 'title' => $tr('common.admin.card_types'),      'hint' => $tr('common.admin.card_types_hint')],
+        ],
+    ],
 ];
 
-// Необязательная серверная карта доступов [имя роута => bool]. Сейчас
-// контроллер её не передаёт: видимость карточек определяет permissions.js.
-// Нет карты $allowed (страницу отрисовали без контроллера) — показываем все карточки.
+// Необязательная серверная карта доступов. Ключи, которых в ней нет,
+// не фильтруются (их видимость решает permissions.js).
 $allowed = $allowed ?? null;
-$cards = array_values(array_filter($cards, static function (array $card) use ($allowed): bool {
-    if (!is_array($allowed) || empty($card['route'])) return true;
-    return !empty($allowed[$card['route']]);
-}));
+if (is_array($allowed)) {
+    foreach ($blocks as &$block) {
+        $block['cards'] = array_values(array_filter($block['cards'], static function (array $card) use ($allowed): bool {
+            if (empty($card['route']) || !array_key_exists($card['route'], $allowed)) return true;
+            return !empty($allowed[$card['route']]);
+        }));
+    }
+    unset($block);
+}
+$blocks = array_values(array_filter($blocks, static fn(array $block): bool => !empty($block['cards'])));
 
-/** Адрес карточки: по имени роута, иначе запасной href. */
+/** Адрес карточки: по имени роута. */
 $cardHref = static function (array $card) use ($view): string {
-    if (!empty($card['route'])) return (string) $view->url($card['route']);
-    return (string) ($card['href'] ?? '#');
+    return (string) $view->url((string) $card['route']);
 };
 ?>
 
@@ -88,44 +89,36 @@ $cardHref = static function (array $card) use ($view): string {
     'subtitle' => $view->t('common.admin.dashboard_subtitle'),
 ]); ?>
 
-<?php if (!$cards): ?>
+<?php if (!$blocks): ?>
   <p class="admin-note"><?= $view->e($view->t('common.admin.dashboard_empty') === 'common.admin.dashboard_empty'
       ? 'No sections are available for your account'
       : $view->t('common.admin.dashboard_empty')) ?></p>
 <?php endif; ?>
 
-<div class="admin-grid">
-  <?php foreach ($cards as $card): $soon = !empty($card['soon']); ?>
-    <?php
-      $requires     = !empty($card['requires']) ? (string) $card['requires'] : '';
-      $requiresKind = str_starts_with($requires, 'publication.') ? 'book' : '';
-    ?>
-    <?php if ($soon): ?>
-      <div class="admin-card admin-card--soon"
-           data-admin-card
-           <?= $requires !== '' ? 'data-requires="' . $view->e($requires) . '"' : '' ?>
-           <?= $requiresKind !== '' ? 'data-requires-kind="' . $view->e($requiresKind) . '"' : '' ?>
-           hidden>
-    <?php else: ?>
-      <a class="admin-card"
-         data-admin-card
-         href="<?= $view->e($cardHref($card)) ?>"
-         <?= $requires !== '' ? 'data-requires="' . $view->e($requires) . '"' : '' ?>
-         <?= $requiresKind !== '' ? 'data-requires-kind="' . $view->e($requiresKind) . '"' : '' ?>
-         hidden>
-    <?php endif; ?>
-
-      <div class="admin-card__head">
-        <h2 class="admin-card__title"><?= $card['title'] ?></h2>
+<div class="admin-dashboard">
+  <?php foreach ($blocks as $block): ?>
+    <section class="admin-block" data-admin-block hidden>
+      <h2 class="admin-block__title"><?= $block['title'] ?></h2>
+      <div class="admin-grid">
+        <?php foreach ($block['cards'] as $card): ?>
+          <?php
+            $requires     = !empty($card['requires']) ? (string) $card['requires'] : '';
+            $requiresKind = str_starts_with($requires, 'publication.') ? 'book' : '';
+          ?>
+          <a class="admin-card"
+             data-admin-card
+             href="<?= $view->e($cardHref($card)) ?>"
+             <?= $requires !== '' ? 'data-requires="' . $view->e($requires) . '"' : '' ?>
+             <?= $requiresKind !== '' ? 'data-requires-kind="' . $view->e($requiresKind) . '"' : '' ?>
+             <?= $requires !== '' ? 'hidden' : '' ?>>
+            <div class="admin-card__head">
+              <h3 class="admin-card__title"><?= $card['title'] ?></h3>
+            </div>
+            <p class="admin-card__hint"><?= $card['hint'] ?></p>
+          </a>
+        <?php endforeach; ?>
       </div>
-      <p class="admin-card__hint"><?= $card['hint'] ?></p>
-
-      <?php if ($soon): ?>
-        <span class="admin-badge admin-badge--muted"><?= $tr('common.admin.coming_soon') ?></span>
-      </div>
-    <?php else: ?>
-      </a>
-    <?php endif; ?>
+    </section>
   <?php endforeach; ?>
 </div>
 

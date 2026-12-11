@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="<?= $view->asset('css/components/modal.css') ?>">
   <link rel="stylesheet" href="<?= $view->asset('css/components/fab.css') ?>">
   <link rel="stylesheet" href="<?= $view->asset('css/components/verify-banner.css') ?>">
+  <link rel="stylesheet" href="<?= $view->asset('css/components/report.css') ?>">
 
   <?= $view->block('head_extra') ?>
 </head>
