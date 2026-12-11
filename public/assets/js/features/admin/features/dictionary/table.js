@@ -40,9 +40,9 @@ export function renderRows() {
   dict.rows.innerHTML = dict.items.map(function (item) {
     var id = Number(item.id) || 0;
     return '<tr data-dict-row-id="' + id + '">' +
-        '<td class="admin-table__id">' + id + '</td>' +
-        '<td><span class="admin-dict__translations">' + esc(itemTitle(item)) + '</span></td>' +
-        '<td><div class="admin-actions">' +
+        '<td class="admin-table__id" data-col="id" data-label="' + esc(t('admin.col_id')) + '">' + id + '</td>' +
+        '<td data-col="translations" data-label="' + esc(t('admin.col_translations')) + '"><span class="admin-dict__translations">' + esc(itemTitle(item)) + '</span></td>' +
+        '<td data-col="actions" data-label="' + esc(t('admin.col_actions')) + '"><div class="admin-actions">' +
           '<button type="button" class="btn btn--secondary" data-admin-dict-edit data-dict-row-id="' + id + '">' +
             esc(t('admin.action_edit')) +
           '</button>' +

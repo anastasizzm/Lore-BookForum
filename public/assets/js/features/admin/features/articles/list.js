@@ -92,17 +92,23 @@ function renderRows() {
   } else {
     var viewLabel = tx('admin.action_view', 'View');
     var delLabel = tx('admin.action_delete', 'Delete');
+    var idLabel = tx('admin.col_id', 'ID');
+    var titleLabel = tx('admin.col_title', 'Title');
+    var typeLabel = tx('admin.col_type', 'Type');
+    var authorLabel = tx('admin.col_author', 'Author');
+    var createdLabel = tx('admin.col_created', 'Created');
+    var actionsLabel = tx('admin.col_actions', 'Actions');
     articles.rows.innerHTML = articles.items.map(function (a) {
       var badge = a.type.label
         ? '<span class="admin-badge' + (a.type.excerpt ? ' admin-badge--accent' : '') + '">' + esc(a.type.label) + '</span>'
         : '';
       return '<tr data-article-id="' + a.id + '">' +
-        '<td class="admin-table__id">' + a.id + '</td>' +
-        '<td><span class="admin-table__clip" title="' + esc(a.title) + '">' + esc(a.title) + '</span></td>' +
-        '<td>' + badge + '</td>' +
-        '<td>' + esc(a.author) + '</td>' +
-        '<td>' + esc(a.created) + '</td>' +
-        '<td><div class="admin-actions">' +
+        '<td class="admin-table__id" data-col="id" data-label="' + esc(idLabel) + '">' + a.id + '</td>' +
+        '<td data-col="title" data-label="' + esc(titleLabel) + '"><span class="admin-table__clip" title="' + esc(a.title) + '">' + esc(a.title) + '</span></td>' +
+        '<td data-col="type" data-label="' + esc(typeLabel) + '">' + badge + '</td>' +
+        '<td data-col="author" data-label="' + esc(authorLabel) + '">' + esc(a.author) + '</td>' +
+        '<td data-col="created" data-label="' + esc(createdLabel) + '">' + esc(a.created) + '</td>' +
+        '<td data-col="actions" data-label="' + esc(actionsLabel) + '"><div class="admin-actions">' +
           '<a class="btn btn--secondary" href="' + VIEW_URL + a.id + '">' + esc(viewLabel) + '</a>' +
           '<button type="button" class="btn btn--danger" data-article-delete data-article-id="' + a.id + '"' +
             (a.canDelete ? '' : ' disabled') + '>' + esc(delLabel) + '</button>' +

@@ -90,13 +90,19 @@ function parse(payload) {
 
 function rowHtml(c) {
   var id = c.id;
+  var idLabel = tx('admin.col_id', 'ID');
+  var authorLabel = tx('admin.col_author', 'Author');
+  var textLabel = tx('admin.col_text', 'Text');
+  var publicationLabel = tx('admin.col_publication', 'Publication');
+  var createdLabel = tx('admin.col_created', 'Created');
+  var actionsLabel = tx('admin.col_actions', 'Actions');
   return '<tr data-comment-id="' + id + '">' +
-      '<td class="admin-table__id" data-col="id">' + id + '</td>' +
-      '<td data-col="author">' + esc(c.author) + '</td>' +
-      '<td data-col="text"><span class="admin-table__clip" title="' + esc(c.text) + '">' + esc(c.text) + '</span></td>' +
-      '<td data-col="publication"><span class="admin-table__clip" title="' + esc(c.publication) + '">' + esc(c.publication) + '</span></td>' +
-      '<td data-col="created">' + esc(c.created) + '</td>' +
-      '<td data-col="actions"><div class="admin-actions">' +
+      '<td class="admin-table__id" data-col="id" data-label="' + esc(idLabel) + '">' + id + '</td>' +
+      '<td data-col="author" data-label="' + esc(authorLabel) + '">' + esc(c.author) + '</td>' +
+      '<td data-col="text" data-label="' + esc(textLabel) + '"><span class="admin-table__clip" title="' + esc(c.text) + '">' + esc(c.text) + '</span></td>' +
+      '<td data-col="publication" data-label="' + esc(publicationLabel) + '"><span class="admin-table__clip" title="' + esc(c.publication) + '">' + esc(c.publication) + '</span></td>' +
+      '<td data-col="created" data-label="' + esc(createdLabel) + '">' + esc(c.created) + '</td>' +
+      '<td data-col="actions" data-label="' + esc(actionsLabel) + '"><div class="admin-actions">' +
         '<button type="button" class="btn btn--danger" data-admin-delete data-comment-id="' + id + '"' + (c.canDelete ? '' : ' disabled') + '>' +
           esc(t('admin.action_delete')) +
         '</button>' +
