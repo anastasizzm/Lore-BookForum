@@ -6,7 +6,8 @@ import { confirmModal, notify } from '../../core/ui.js';
 import { esc } from '../../core/utils.js';
 import { allRolesApi } from './api.js';
 import { rolesApi } from '../roles/api.js';
-import { TRASH } from '../roles/constants.js';
+import { PENCIL, TRASH } from '../roles/constants.js';
+import { openRoleEdit } from '../roles/create/modal.js';
 import { roleState } from '../roles/state.js';
 
 export var allRoles = {
@@ -122,13 +123,23 @@ export function renderAllRoles() {
           esc(isPrivate ? tx('admin.role_private', 'Private') : tx('admin.role_public', 'Public')) +
         '</span>';
 
+    var isSystem = item.isSystem === true || id === 0;
+    var editLabel = tx('admin.action_edit', 'Edit');
+    var deleteLabel = tx('admin.action_delete', 'Delete');
+
     return '<tr data-allroles-row-id="' + id + '" data-search="' + esc(item.title.toLowerCase()) + '" data-status="' + esc(item.visibility) + '">' +
         '<td class="admin-table__id" data-col="id">' + id + '</td>' +
         '<td data-col="title"><span class="admin-role__title">' + titleHtml + '</span></td>' +
         '<td data-col="vis">' + visHtml + '</td>' +
-        '<td data-col="delete"><div class="admin-actions">' + 
-          '<button type="button" class="btn btn--danger admin-icon-btn" data-allroles-delete data-allroles-row-id="' + id + '"' + (id === 0 ? ' disabled' : '') +
-            ' title="' + esc(t('admin.action_delete') || 'Delete') + '" aria-label="' + esc(t('admin.action_delete') || 'Delete') + '">' +
+        '<td data-col="actions"><div class="admin-actions">' +
+          '<button type="button" class="btn btn--secondary admin-icon-btn" data-allroles-edit data-allroles-row-id="' + id + '"' +
+            (isSystem ? ' disabled' : '') +
+            ' title="' + esc(editLabel) + '" aria-label="' + esc(editLabel) + '">' +
+            PENCIL +
+          '</button>' +
+          '<button type="button" class="btn btn--danger admin-icon-btn" data-allroles-delete data-allroles-row-id="' + id + '"' +
+            (isSystem ? ' disabled' : '') +
+            ' title="' + esc(deleteLabel) + '" aria-label="' + esc(deleteLabel) + '">' +
             TRASH +
           '</button>' +
         '</div></td>' +
@@ -167,6 +178,24 @@ export function refreshAllRoles() {
     allRoles.items = items;
     setAllRolesStatus('');
     renderAllRoles();
+  });
+}
+
+export function editAllRole(btn) {
+  var id = Number(btn.getAttribute('data-allroles-row-id') || 0);
+  if (!Number.isFinite(id)) return;
+  btn.disabled = true;
+  return allRolesApi.retrieve(id).then(function (role) {
+    btn.disabled = false;
+    if (!role) {
+      notify(tx('admin.roles_load_error', 'Failed to load role'), 'error');
+      return;
+    }
+    openRoleEdit(role);
+  }).catch(function (err) {
+    console.warn('[admin] all-roles edit failed', err);
+    btn.disabled = false;
+    notify(tx('errors.common.network_error', 'Network error'), 'error');
   });
 }
 

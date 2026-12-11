@@ -68,7 +68,27 @@ final class RolesRepository extends Repository
         $stmt = $this->executeScript($data);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $row === false ? NULL : UserRole::fromRow($row);
+        if ($row === false) {
+            return null;
+        }
+
+        return UserRole::fromRow($row, '', $this->getTranslations($roleId));
+    }
+
+    /** @return array<string, string> code => title */
+    private function getTranslations(int $roleId) : array
+    {
+        $stmt = $this->pdo()->prepare(
+            'SELECT code, title FROM user_roles_translations WHERE role_id = :id ORDER BY code'
+        );
+        $stmt->execute([':id' => $roleId]);
+
+        $result = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $result[(string) $row['code']] = (string) $row['title'];
+        }
+
+        return $result;
     }
 
     public function checkSystem(int $id) : ?bool 
@@ -123,7 +143,7 @@ final class RolesRepository extends Repository
                 ),
                 updated AS (
                     UPDATE user_roles SET color = :color, is_public = :isPublic
-                    WHERE id = :id_r
+                    WHERE id = :id_r AND NOT is_system
                 )
             ";
 

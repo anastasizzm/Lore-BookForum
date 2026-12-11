@@ -149,17 +149,18 @@
     border-top: 2px solid var(--color-border);
   }
 
-  /* --- all-roles: id | название / видимость | удалить --- */
+  /* --- all-roles: id | название / видимость | действия --- */
   [data-allroles-table] tbody tr[data-allroles-row-id] {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "id title delete"
-      "id vis delete";
+      "id title actions"
+      "id vis actions";
   }
-  [data-allroles-table] td[data-col="id"]     { grid-area: id; align-self: start; }
-  [data-allroles-table] td[data-col="title"]  { grid-area: title; min-width: 0; font-weight: var(--fw-medium); overflow-wrap: anywhere; }
-  [data-allroles-table] td[data-col="vis"]    { grid-area: vis; }
-  [data-allroles-table] td[data-col="delete"] { grid-area: delete; align-self: center; }
+  [data-allroles-table] td[data-col="id"]      { grid-area: id; align-self: start; }
+  [data-allroles-table] td[data-col="title"]   { grid-area: title; min-width: 0; font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+  [data-allroles-table] td[data-col="vis"]     { grid-area: vis; }
+  [data-allroles-table] td[data-col="actions"] { grid-area: actions; align-self: center; }
+  [data-allroles-table] td[data-col="actions"] .admin-actions { justify-content: flex-end; flex-wrap: nowrap; }
   [data-allroles-table] .admin-role__title { min-width: 0; overflow-wrap: anywhere; }
 
   /* --- users: id | имя / почта | раскрыть; роли | статус; действия --- */
@@ -387,12 +388,12 @@
     grid-template-areas:
       "id title"
       "id vis"
-      "delete delete";
+      "actions actions";
   }
   [data-allroles-table] td[data-col="id"] { grid-area: id; }
   [data-allroles-table] td[data-col="title"] { grid-area: title; }
   [data-allroles-table] td[data-col="vis"] { grid-area: vis; }
-  [data-allroles-table] td[data-col="delete"] { grid-area: delete; justify-self: end; }
+  [data-allroles-table] td[data-col="actions"] { grid-area: actions; justify-self: end; }
 
   [data-users-table] .admin-actions .btn { flex: 1 1 100%; }
 

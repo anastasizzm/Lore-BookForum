@@ -2,7 +2,7 @@
  * Модалка «Новая роль»: языки, видимость, цвет, ошибки полей.
  */
 import { tx } from '../../../core/i18n.js';
-import { esc, langName } from '../../../core/utils.js';
+import { esc, langName, normalizeColor } from '../../../core/utils.js';
 import { defaultLang, hasDefaultLang, loadDefaultLang } from '../../../core/default-lang.js';
 import { loadLanguages } from '../../dictionary/languages.js';
 import { submitRoleNew } from './submit.js';
@@ -15,6 +15,8 @@ export var roleNew = {
   draft: [],
   errors: { name: '', visibility: '', color: '', langs: {} },
   insertAt: null,
+  mode: 'create',
+  editingId: null,
   submitting: false,
   lastFocus: null
 };
@@ -176,12 +178,39 @@ function paintMainLang() {
 export function openRoleNew(insertAt) {
   if (!roleNew.modal) return;
   // Язык по умолчанию нужен до того, как форма откроется
-  if (hasDefaultLang()) { showRoleNew(insertAt); return; }
-  loadDefaultLang().then(function () { showRoleNew(insertAt); });
+  var open = function () { showRoleNew(insertAt); };
+  if (hasDefaultLang()) { open(); return; }
+  loadDefaultLang().then(open);
+}
+
+export function openRoleEdit(role) {
+  if (!roleNew.modal || !role) return;
+  var open = function () { showRoleEdit(role); };
+  if (hasDefaultLang()) { open(); return; }
+  loadDefaultLang().then(open);
+}
+
+function setRoleNewMode(mode) {
+  var title = roleNew.modal.querySelector('#rolenew-title');
+  var submit = roleNew.modal.querySelector('[data-rolenew-submit]');
+  var isEdit = mode === 'edit';
+
+  if (title) {
+    title.textContent = isEdit
+      ? tx('admin.role_edit_title', 'Edit role')
+      : tx('admin.role_new_title', 'New role');
+  }
+  if (submit) {
+    submit.textContent = isEdit
+      ? tx('admin.role_edit_save', 'Save changes')
+      : tx('admin.role_save', 'Save');
+  }
 }
 
 function showRoleNew(insertAt) {
   if (!roleNew.modal) return;
+  roleNew.mode = 'create';
+  roleNew.editingId = null;
   roleNew.insertAt = insertAt || null;
   roleNew.draft = [{ langCode: defaultLang(), title: '' }];
   resetRoleNewErrors();
@@ -189,8 +218,10 @@ function showRoleNew(insertAt) {
   setRoleNewError('');
   setRoleNewBusy(false);
   closeRoleNewMenu();
+  setRoleNewMode('create');
   renderRoleNewLangs();
   paintMainLang();
+  if (roleNew.nameInput) roleNew.nameInput.value = '';
 
   roleNew.lastFocus = document.activeElement;
   roleNew.modal.hidden = false;
@@ -203,11 +234,63 @@ function showRoleNew(insertAt) {
   });
 }
 
+function showRoleEdit(role) {
+  if (!roleNew.modal) return;
+
+  var def = defaultLang();
+  var translations = role.translations && typeof role.translations === 'object' ? role.translations : {};
+  var codes = [def].concat(Object.keys(translations).filter(function (code) { return code !== def; }));
+
+  roleNew.mode = 'edit';
+  roleNew.editingId = Number(role.id);
+  roleNew.insertAt = null;
+  roleNew.draft = codes.map(function (code) {
+    return {
+      langCode: code,
+      title: String(translations[code] || (code === def ? (role.title || '') : ''))
+    };
+  });
+
+  resetRoleNewErrors();
+  roleNew.form.reset();
+  setRoleNewError('');
+  setRoleNewBusy(false);
+  closeRoleNewMenu();
+  setRoleNewMode('edit');
+  renderRoleNewLangs();
+  paintMainLang();
+
+  if (roleNew.nameInput) roleNew.nameInput.value = roleNew.draft[0].title || '';
+
+  var visibility = roleNew.form.querySelector('input[name="visibility"][value="' + (role.isPublic ? 'public' : 'private') + '"]');
+  if (visibility) visibility.checked = true;
+
+  var color = normalizeColor(role.color);
+  var colorInput = roleNew.form.querySelector('input[name="color"][value="' + color + '"]');
+  if (colorInput) colorInput.checked = true;
+
+  roleNew.lastFocus = document.activeElement;
+  roleNew.modal.hidden = false;
+  document.body.classList.add('is-modal-open');
+  if (roleNew.nameInput) {
+    roleNew.nameInput.focus();
+    roleNew.nameInput.select();
+  }
+
+  loadLanguages().then(function (languages) {
+    roleNew.languages = languages;
+    renderRoleNewMenu();
+  });
+}
+
 export function closeRoleNew() {
   if (!isRoleNewOpen()) return;
   roleNew.modal.hidden = true;
   document.body.classList.remove('is-modal-open');
   closeRoleNewMenu();
+  roleNew.mode = 'create';
+  roleNew.editingId = null;
+  roleNew.insertAt = null;
   var target = roleNew.lastFocus;
   roleNew.lastFocus = null;
   if (target && target.isConnected && target.offsetParent !== null) {

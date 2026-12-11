@@ -3,7 +3,7 @@
  */
 import { tx } from './i18n.js';
 import { notify } from './ui.js';
-import { deleteAllRole } from '../features/all-roles/page.js';
+import { deleteAllRole, editAllRole } from '../features/all-roles/page.js';
 import { deleteComment } from '../features/comments/delete.js';
 import { addLanguage, closeDictForm, isDictOpen, openDictForm, removeLanguage } from '../features/dictionary/form.js';
 import { dict } from '../features/dictionary/state.js';
@@ -106,6 +106,13 @@ document.addEventListener('click', function (e) {
   if (roleSave && !roleSave.disabled) { saveRole(); return; }
 
   // --- Все роли (ALL ROLES) ---
+  var allRolesEdit = e.target.closest('[data-allroles-edit]');
+  if (allRolesEdit && !allRolesEdit.disabled) {
+    e.preventDefault();
+    editAllRole(allRolesEdit);
+    return;
+  }
+
   var allRolesDelete = e.target.closest('[data-allroles-delete]');
   if (allRolesDelete && !allRolesDelete.disabled) { 
     e.preventDefault();

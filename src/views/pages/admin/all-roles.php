@@ -66,7 +66,7 @@ $tx = static function (string $key, string $fallback) use ($view): string {
         <th scope="col"><?= $tr('common.admin.col_id') ?></th>
         <th scope="col"><?= $tr('common.admin.col_role') ?></th>
         <th scope="col"><?= $tx('common.admin.col_visibility', 'Visibility') ?></th>
-        <th scope="col"><?= $tr('common.admin.col_delete') ?></th>
+        <th scope="col"><?= $tr('common.admin.col_actions') ?></th>
       </tr>
     </thead>
     <tbody data-allroles-rows>

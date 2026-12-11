@@ -15,10 +15,10 @@ INSERT INTO languages (code) VALUES
     ('ru');
 
 
-INSERT INTO user_roles (id, color, is_system) VALUES
-    (0, '6B7280', true),
-    (1, 'B91C1C', true),
-    (2, '6E81D4', true);
+INSERT INTO user_roles (id, color, is_system, is_public) VALUES
+    (0, '6B7280', true, true),
+    (1, 'B91C1C', true, false),
+    (2, '6E81D4', true, true);
 
 INSERT INTO user_roles_translations (role_id, code, title) VALUES
     (0, 'en', 'User'),
