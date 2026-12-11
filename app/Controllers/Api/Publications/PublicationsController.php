@@ -132,6 +132,19 @@ abstract class PublicationsController extends Controller
         ]);
     }
 
+    /**
+     * Авторы публикации для серверного рендера (details-страницы).
+     * Тот же запрос, что и в getAuthors(), но без HTTP-ответа и без query
+     * текущей страницы, чтобы вызывающий код получал стабильный список.
+     *
+     * @return \App\Models\Access\Assignment\RolesUser[]
+     */
+    public function getAuthorsList(int $publicationId, int $pageSize = 50): array
+    {
+        $query = RolesUserListQuery::fromCustomRole(['ps' => $pageSize], AUTHOR_ROLE_ID);
+        return $this->permsService->getUsers($publicationId, $query)->getArray();
+    }
+
     public function delete(HttpContext $context, string $id)
     {
         $publicationId = RouteParamParser::positiveInt(['id' => $id], 'id');

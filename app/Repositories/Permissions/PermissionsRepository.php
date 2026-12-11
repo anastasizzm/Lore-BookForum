@@ -4,11 +4,14 @@ declare(strict_types=1);
 namespace App\Repositories\Permissions;
 
 use App\Repositories\Repository;
+use App\Exceptions\ConflictException;
+use App\Exceptions\NotFoundException;
 use App\Models\Scripts\ScriptParam;
 use App\Models\Users\UserShortData;
 use App\Models\Enums\UsersSortBy;
 use App\Models\Additional\UserRole;
 use App\Models\Access\Rules\PublicationAccessRules;
+use App\Models\Access\Rules\SystemPublicationAccessRules;
 use App\Models\Access\Rules\PostAccessRules;
 use App\Models\Access\Rules\SystemAccessRules;
 use App\Models\Access\Assignment\RolesUser;
@@ -37,6 +40,28 @@ class PermissionsRepository extends Repository
         parent::__construct($db);
     }
 
+    /**
+     * create/delete come only from system rules, read only from
+     * publication-based rules; everything else is shared by both models.
+     */
+    private static function pubFlag(
+        SystemPublicationAccessRules|PublicationAccessRules|null $rules,
+        string $flag
+    ): bool {
+        if ($rules === null) return false;
+
+        return match ($flag) {
+            'create' => $rules instanceof SystemPublicationAccessRules ? $rules->create : false,
+            'delete' => $rules instanceof SystemPublicationAccessRules ? $rules->delete : false,
+            'read' => $rules instanceof PublicationAccessRules ? $rules->read : false,
+            'updateMeta' => $rules->updateMeta,
+            'updateContent' => $rules->updateContent,
+            'managePeople' => $rules->managePeople,
+            'manageRoles' => $rules->manageRoles,
+            default => false,
+        };
+    }
+
     // --- Role
 
     public function getRolesVersions(array $roles, ?int $publicationId) : array
@@ -63,7 +88,7 @@ class PermissionsRepository extends Repository
         int $roleId,
         ?int $publicationId,
         string $lexorank,
-        ?PublicationAccessRules $pubRules = null,
+        SystemPublicationAccessRules|PublicationAccessRules|null $pubRules = null,
         ?PostAccessRules $postRules = null,
         ?SystemAccessRules $sysRules = null,
     ): int {
@@ -84,13 +109,13 @@ class PermissionsRepository extends Repository
         $params = [
             ":roleId"           => ScriptParam::asInt($roleId),
             ":pubId"            => ScriptParam::asInt($publicationId),
-            ":pubCreate"        => ScriptParam::asBool($pubRules?->create ?? false),
-            ":pubUpdateMeta"    => ScriptParam::asBool($pubRules?->updateMeta ?? false),
-            ":pubUpdateContent" => ScriptParam::asBool($pubRules?->updateContent ?? false),
-            ":pubDelete"        => ScriptParam::asBool($pubRules?->delete ?? false),
-            ":pubRead"          => ScriptParam::asBool($pubRules?->read ?? false),
-            ":pubManageP"       => ScriptParam::asBool($pubRules?->managePeople ?? false),
-            ":pubManageR"       => ScriptParam::asBool($pubRules?->manageRoles ?? false),
+            ":pubCreate"        => ScriptParam::asBool(self::pubFlag($pubRules, 'create')),
+            ":pubUpdateMeta"    => ScriptParam::asBool(self::pubFlag($pubRules, 'updateMeta')),
+            ":pubUpdateContent" => ScriptParam::asBool(self::pubFlag($pubRules, 'updateContent')),
+            ":pubDelete"        => ScriptParam::asBool(self::pubFlag($pubRules, 'delete')),
+            ":pubRead"          => ScriptParam::asBool(self::pubFlag($pubRules, 'read')),
+            ":pubManageP"       => ScriptParam::asBool(self::pubFlag($pubRules, 'managePeople')),
+            ":pubManageR"       => ScriptParam::asBool(self::pubFlag($pubRules, 'manageRoles')),
             ":postCreate"       => ScriptParam::asBool($postRules?->create ?? false),
             ":postUpdate"       => ScriptParam::asBool($postRules?->update ?? false),
             ":postDelete"       => ScriptParam::asBool($postRules?->delete ?? false),
@@ -109,7 +134,7 @@ class PermissionsRepository extends Repository
         int $roleId,
         ?int $publicationId,
         int $expectedVersion,
-        ?PublicationAccessRules $pubRules = null,
+        SystemPublicationAccessRules|PublicationAccessRules|null $pubRules = null,
         ?PostAccessRules $postRules = null,
         ?SystemAccessRules $sysRules = null,
     ): ?int {
@@ -144,13 +169,13 @@ class PermissionsRepository extends Repository
             ':roleId'           => ScriptParam::asInt($roleId),
             ':pubId'            => ScriptParam::asInt($publicationId),
             ':expectedVersion'  => ScriptParam::asInt($expectedVersion),
-            ':pubCreate'        => ScriptParam::asBool($pubRules?->create ?? false),
-            ':pubUpdateMeta'    => ScriptParam::asBool($pubRules?->updateMeta ?? false),
-            ':pubUpdateContent' => ScriptParam::asBool($pubRules?->updateContent ?? false),
-            ':pubDelete'        => ScriptParam::asBool($pubRules?->delete ?? false),
-            ':pubRead'          => ScriptParam::asBool($pubRules?->read ?? false),
-            ':pubManageP'       => ScriptParam::asBool($pubRules?->managePeople ?? false),
-            ':pubManageR'       => ScriptParam::asBool($pubRules?->manageRoles ?? false),
+            ':pubCreate'        => ScriptParam::asBool(self::pubFlag($pubRules, 'create')),
+            ':pubUpdateMeta'    => ScriptParam::asBool(self::pubFlag($pubRules, 'updateMeta')),
+            ':pubUpdateContent' => ScriptParam::asBool(self::pubFlag($pubRules, 'updateContent')),
+            ':pubDelete'        => ScriptParam::asBool(self::pubFlag($pubRules, 'delete')),
+            ':pubRead'          => ScriptParam::asBool(self::pubFlag($pubRules, 'read')),
+            ':pubManageP'       => ScriptParam::asBool(self::pubFlag($pubRules, 'managePeople')),
+            ':pubManageR'       => ScriptParam::asBool(self::pubFlag($pubRules, 'manageRoles')),
             ':postCreate'       => ScriptParam::asBool($postRules?->create ?? false),
             ':postUpdate'       => ScriptParam::asBool($postRules?->update ?? false),
             ':postDelete'       => ScriptParam::asBool($postRules?->delete ?? false),
@@ -203,12 +228,29 @@ class PermissionsRepository extends Repository
                 [':roleId' => ScriptParam::asInt($roleId), ':pubId' => ScriptParam::asInt($publicationId)]
             );
 
-            $this->execute(
+            $stmt = $this->execute(
+                "SELECT 1 FROM roles_users
+                WHERE is_valid
+                AND role_id = :roleId
+                AND publication_id IS NOT DISTINCT FROM :pubId
+                LIMIT 1",
+                [':roleId' => ScriptParam::asInt($roleId), ':pubId' => ScriptParam::asInt($publicationId)]
+            );
+            if ($stmt->fetchColumn() !== false) throw new ConflictException($this->translator->t('errors.common.in_use'));
+
+            $stmt = $this->execute(
+                "SELECT 1 FROM user_roles WHERE id = :roleId AND is_system LIMIT 1",
+                [':roleId' => ScriptParam::asInt($roleId)]
+            );
+            if ($stmt->fetchColumn() !== false) throw new ConflictException($this->translator->t('errors.roles.system_role_delete'));
+
+            $stmt = $this->execute(
                 "DELETE FROM roles_permissions
                 WHERE role_id = :roleId
                 AND publication_id IS NOT DISTINCT FROM :pubId",
                 [':roleId' => ScriptParam::asInt($roleId), ':pubId' => ScriptParam::asInt($publicationId)]
             );
+            if ($stmt->rowCount() === 0) throw new NotFoundException($this->translator->t('errors.common.not_found'));
         });
     }
 
@@ -232,14 +274,17 @@ class PermissionsRepository extends Repository
 
     private function addRolesUserSelect(ScriptBuilder $builder) : void 
     {
+        // Профиль может отсутствовать (юзер без строки в profiles), поэтому
+        // getUsers использует LEFT JOIN, а текстовые поля профиля берём через
+        // COALESCE: DTO (UserMediumData::fromRow → RowModel::str) не терпит null.
         $builder->addSelect("u.id,
             \nu.username,
             \nu.email,
             \nu.created_at,
             \nu.deleted_at,
-            \np.name,
-            \np.surname,
-            \np.avatar");
+            \nCOALESCE(p.name, '') AS name,
+            \nCOALESCE(p.surname, '') AS surname,
+            \nCOALESCE(p.avatar, '') AS avatar");
     }
 
     private function addRolesUserSystemSelect(ScriptBuilder $builder) : void 
@@ -273,7 +318,9 @@ class PermissionsRepository extends Repository
         $this->addSelect($builder, $returnClass);
         $builder->addWithBuilder("users_ids", $innerBuilder)
             ->addJoin("INNER JOIN users u ON u.id = ui.user_id")
-            ->addJoin("INNER JOIN profiles p ON p.user_id = u.id")
+            // LEFT JOIN: пользователь публикации может быть без профиля,
+            // INNER JOIN молча выкидывал его из списка (см. addRolesUserSelect).
+            ->addJoin("LEFT JOIN profiles p ON p.user_id = u.id")
             ->addWhere("u.is_active")
             ->setOrder(
                 match($sort)
@@ -678,7 +725,14 @@ class PermissionsRepository extends Repository
             $params[":rank{$index}"] = ScriptParam::asStr($newRank);
         }
 
-        // 4. Perform a single bulk UPDATE using a VALUES list
+        // 4. Park current ranks outside the base36 alphabet to avoid unique index collisions
+        $this->execute(
+            "UPDATE roles_permissions SET lexorank = '~' || role_id
+             WHERE publication_id IS NOT DISTINCT FROM :pubId",
+            [':pubId' => ScriptParam::asInt($publicationId)]
+        );
+
+        // 5. Perform a single bulk UPDATE using a VALUES list
         $sql = "UPDATE roles_permissions AS rp
                 SET lexorank = v.rank
                 FROM (VALUES " . implode(', ', $values) . ") AS v(role_id, rank)

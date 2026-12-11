@@ -1,11 +1,12 @@
 <?php
 /**
- * admin/types — таблица справочника «Типы» (каркас, мок-данные).
+ * admin/types — таблица справочника «Типы».
  *
  * Структура записи и поведение — как в admin/genres.php:
- * массив translations (расширяемый на любой язык), клиентский поиск по всем
- * переводам, add/edit/delete — через fetch-слой dictApi в admin/main.js
- * (пока роут /api/admin/types нет — режим mock, правки локальные).
+ * массив translations (расширяемый на любой язык), поиск/изменения —
+ * GET/POST/PUT/DELETE /api/additional/types через dictApi
+ * (public/assets/js/features/admin/features/dictionary/api.js). Mock — только
+ * аварийный fallback при сетевой ошибке/HTML вместо JSON.
  *
  * Тест: GET /pages/test?page=admin/types
  *
@@ -15,7 +16,7 @@
 $view->extends('main');
 $tr = static fn(string $key, array $p = []): string => $view->e($view->t($key, $p));
 
-// Данные контроллера (если он их передал) — до того, как переменную перезапишет мок ниже
+// Данные контроллера (если он их передал) — первый рендер без запроса к API
 $serverItems = $types ?? $items ?? null;
 
 ?>
@@ -79,7 +80,7 @@ $serverItems = $types ?? $items ?? null;
   </table>
 </div>
 
-<!-- Служебные данные для admin/main.js (ресурс; строки приходят из данных страницы / API) -->
+<!-- Служебные данные для admin/features/dictionary/* (ресурс; строки — из данных страницы / API) -->
 <script type="application/json" data-dict-data>{"resource":"types","items":[]}</script>
 
 <?php $view->include('dictionary-form', [
@@ -107,5 +108,5 @@ $adminBoot('dictionary', $serverItems);
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script type="module" src="<?= $view->asset('js/admin/main.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/features/admin/main.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

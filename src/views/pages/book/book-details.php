@@ -2,8 +2,9 @@
 /**
  * Ожидаемые переменные от контроллера:
  *   $book — объект App\Models\Publications\Book
- *           (id, title, createdAt, iconId, creator, genre + опционально: rating, savesCount,
+ *           (id, title, createdAt, iconId, owner, ownerId, genre + опционально: rating, savesCount,
  *            isbn, annotation, authorNote, series, category, tableOfContents, isSaved, readingStatus)
+ *   $authors — список авторов (роль AUTHOR_ROLE_ID) либо владелец, если роли не назначены
  *   $comments — массив постов (те же поля, что в feed-list.php);
  *               контроллер его НЕ передаёт — book.js подгружает комментарии
  *               сам из GET /api/posts?publication={id}&include=creator (P0-5)
@@ -119,25 +120,49 @@ if (($book->createdAt ?? null) instanceof \DateTimeInterface) {
 
 /* ---------- Автор ---------- */
 
-$authorName = '';
-if (($book->creator ?? null) !== null) {
-    $authorName = trim(($book->creator->name ?? '') . ' ' . ($book->creator->surname ?? ''));
-    if ($authorName === '') {
-        $authorName = (string) ($book->creator->username ?? '');
+// Чтение поля и из объекта, и из массива (тест-роут /pages/test передаёт
+// данные вьюхи query-массивами, объектов там нет).
+$get = static function ($src, string $key, $default = null) {
+    if (is_array($src)) return array_key_exists($key, $src) ? $src[$key] : $default;
+    if (is_object($src)) return $src->$key ?? $default;
+    return $default;
+};
+
+$authorNames = [];
+foreach (($authors ?? []) as $author) {
+    $name = trim((string) $get($author, 'name', '') . ' ' . (string) $get($author, 'surname', ''));
+    if ($name === '') {
+        $name = (string) $get($author, 'username', '');
+    }
+    if ($name !== '') $authorNames[] = $name;
+}
+
+// Без назначенных ролей авторов показываем владельца публикации (не creator).
+if ($authorNames === []) {
+    $owner = $get($book, 'owner', null);
+    if ($owner !== null) {
+        $name = trim((string) $get($owner, 'name', '') . ' ' . (string) $get($owner, 'surname', ''));
+        if ($name === '') {
+            $name = (string) $get($owner, 'username', '');
+        }
+        if ($name !== '') $authorNames[] = $name;
     }
 }
+$authorName = implode(', ', $authorNames);
 
 /* ---------- Владелец публикации (для кнопок Edit/Delete/Publish) ----------
  * Глобальные /api/publications/rules НЕ содержат owner-override (он есть только в
  * per-publication правилах, у которых эндпоинта нет). Поэтому «это моя
- * книга» считаем здесь по creator.id и отдаём в details-menu как $isOwner —
+ * книга» считаем здесь по owner_id и отдаём в details-menu как $isOwner —
  * там он рендерится в data-requires-owner, и permissions.js складывает
  * этот признак с правилами.
  */
-$creatorObj = is_object($book) ? ($book->creator ?? null) : null;
-$creatorId  = is_object($creatorObj) ? (int) ($creatorObj->id ?? 0) : 0;
+$ownerId  = (int) $get($book, 'ownerId', 0);
+if ($ownerId <= 0) {
+    $ownerId = (int) $get($get($book, 'owner', null), 'id', 0);
+}
 $viewerId   = (int) ($currentUserId ?? 0);
-$isOwnerPub = $viewerId > 0 && $creatorId > 0 && $viewerId === $creatorId;
+$isOwnerPub = $viewerId > 0 && $ownerId > 0 && $viewerId === $ownerId;
 
 /* ---------- Жанр / категория / серия / ISBN ---------- */
 
@@ -227,14 +252,6 @@ $meAvatar = (string) ($me->avatar ?? '');
 
 /* ---------- Черновик / публикация / права редактирования ---------- */
 
-// Чтение поля и из объекта, и из массива (тест-роут /pages/test передаёт
-// данные вьюхи query-массивами, объектов там нет).
-$get = static function ($src, string $key, $default = null) {
-    if (is_array($src)) return array_key_exists($key, $src) ? $src[$key] : $default;
-    if (is_object($src)) return $src->$key ?? $default;
-    return $default;
-};
-
 // Статус публикации: приоритет — явный $status от контроллера.
 // Publication::$status — это enum PublicationStatus, а не строка: приводим
 // BackedEnum/Stringable к значению, иначе черновик никогда не распознавался
@@ -255,33 +272,32 @@ $isDraft   = $status === 'draft';
 
 /* ---------- Данные книги для формы редактирования (book-form.js) ----------
  *
- * В API нет GET /api/books/{id}, а веб-роута /books/{id}/edit тоже нет —
- * единственное полное место с метаданными — сама страница книги. Поэтому
- * отдаём их блоком JSON: ссылка «Изменить» (details-menu.php) ведёт на
- * /books/new?id={id}#step-1|#step-2, книга-форма забирает блок одним
- * запросом страницы и префиллит поля; сохранение — PATCH /api/books/{id}.
- *
- * genre/category в модели — объекты, для <select> нужен id; pages в модели
- * называется pagesCount. iconId — строка uuid (пусто, если обложки нет).
+ * Форма правки (/books/create?id=N) берёт метаданные из
+ * GET /api/books/{id}?include=..., файлы — из GET /api/books/{id}/contents.
+ * Серверный JSON-блок больше не нужен.
  */
-$bookPayload = [
-    'id'          => $bookId,
-    'title'       => (string) $get($book, 'title', ''),
-    'description' => (string) $get($book, 'description', ''),
-    'authorNotes' => $authorNote,
-    'genreId'     => (int) $get($get($book, 'genre', null), 'id', 0),
-    'categoryId'  => (int) $get($get($book, 'category', null), 'id', 0),
-    'publisher'   => (string) $get($book, 'publisher', ''),
-    'pages'       => (int) ($get($book, 'pagesCount', null) ?? $get($book, 'pages', 0)),
-    'isbn'        => (string) ($get($book, 'isbn', '') ?? ''),
-    'iconId'      => $iconIdStr,
-];
 ?>
 <?php $view->extends('main'); ?>
 
 <?php $view->setBlock('selectedTab', 'library'); ?>
 
-<?php $view->startBlock('title'); ?><?= $tr('common.book.page_title') ?><?php $view->endBlock('title'); ?>
+<?php
+/* ---------- SEO: title / description ---------- */
+$seoTitle = trim((string) $get($book, 'title', ''));
+if ($seoTitle === '') {
+    $seoTitle = $view->t('common.book.page_title');
+}
+
+$seoDescription = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $get($book, 'description', ''))) ?? '');
+if ($seoDescription === '') {
+    $seoDescription = $view->t('common.seo.description');
+} elseif (mb_strlen($seoDescription) > 160) {
+    $seoDescription = rtrim(mb_substr($seoDescription, 0, 157)) . '…';
+}
+?>
+
+<?php $view->startBlock('title'); ?><?= $view->e($seoTitle) ?> — <?= $tr('common.common.app_name') ?><?php $view->endBlock('title'); ?>
+<?php $view->startBlock('description'); ?><?= $view->e($seoDescription) ?><?php $view->endBlock('description'); ?>
 
 <?php $view->startBlock('head_extra'); ?>
   <link rel="stylesheet" href="<?= $view->asset('css/pages/book.css') ?>">
@@ -292,7 +308,7 @@ $bookPayload = [
 <?php $view->startBlock('content'); ?>
 
   <div class="book-page-header">
-    <h1 class="book-page-title"><?= $tr('common.book.page_title') ?></h1>
+    <h1 class="book-page-title"><?= $view->e($seoTitle) ?></h1>
     <?php if ($isDraft): ?>
       <!-- Метка черновика: книга ещё не опубликована -->
       <span class="book-page-header__badge"
@@ -537,8 +553,8 @@ $bookPayload = [
           $cId       = (int) ($comment['id'] ?? 0);
           $cLikes    = (int) ($comment['likes'] ?? 0);
           $cLiked    = (bool) ($comment['liked'] ?? false);
-          // Автор — нужен comments.js, чтобы «Удалить» в меню «три точки»
-          // показывало только автору (само меню видно всем: там есть «Пожаловаться»)
+          // Автор — нужен comments.js, чтобы меню «три точки» с единственным
+          // пунктом «Удалить» показывалось только автору (жалоб в UI нет, B-10)
           $cAuthorId = (int) ($comment['userId'] ?? 0);
         ?>
         <div class="comment-card" data-page="1"
@@ -564,7 +580,7 @@ $bookPayload = [
                 </div>
 
                 <!-- Лайк уходит вниз (рядом с Reply); здесь — «три точки»:
-                     удаление (только автор) + «Пожаловаться» (всем) -->
+                     только удаление автором. Жалоб в UI нет (B-10). -->
                 <?php $view->include('comment-menu', ['variant' => 'comment']); ?>
               </div>
 
@@ -593,7 +609,7 @@ $bookPayload = [
               <button type="button" class="comment-card__more" data-replies-toggle hidden></button>
 
               <form class="comment-reply-form" data-reply-form hidden>
-                <input type="text" class="comment-reply-form__input" placeholder="<?= $tr('common.comments.reply_placeholder') ?>" maxlength="500" autocomplete="off">
+                <input type="text" class="comment-reply-form__input" placeholder="<?= $tr('common.comments.reply_placeholder') ?>" maxlength="2000" autocomplete="off">
                 <button type="submit" class="comment-reply-form__submit" disabled aria-label="<?= $tr('common.comments.reply_send') ?>">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <path d="M5 12.5L9.5 17L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -625,8 +641,8 @@ $bookPayload = [
               <div class="comment-card__text" data-c-text></div>
             </div>
 
-            <!-- Меню «три точки»: удаление (только автор) + «Пожаловаться»
-                 (всем). Видимость пунктов гонит comments.js -->
+            <!-- Меню «три точки»: только удаление автором. Жалоб в UI нет
+                 (B-10); видимость пунктов гонит comments.js. -->
             <?php $view->include('comment-menu', ['variant' => 'comment']); ?>
           </div>
 
@@ -654,7 +670,7 @@ $bookPayload = [
           <button type="button" class="comment-card__more" data-replies-toggle hidden></button>
 
           <form class="comment-reply-form" data-reply-form hidden>
-            <input type="text" class="comment-reply-form__input" placeholder="<?= $tr('common.comments.reply_placeholder') ?>" maxlength="500" autocomplete="off">
+            <input type="text" class="comment-reply-form__input" placeholder="<?= $tr('common.comments.reply_placeholder') ?>" maxlength="2000" autocomplete="off">
             <button type="submit" class="comment-reply-form__submit" disabled aria-label="<?= $tr('common.comments.reply_send') ?>">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <path d="M5 12.5L9.5 17L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -686,8 +702,8 @@ $bookPayload = [
             <div class="comment-reply__author"></div>
             <div class="comment-reply__text"></div>
           </div>
-          <!-- Меню ответа «три точки»: удаление (только автор) + «Пожаловаться»
-               (всем). Видимость пунктов гонит comments.js -->
+          <!-- Меню ответа «три точки»: только удаление автором. Жалоб в UI
+               нет (B-10); видимость пунктов гонит comments.js. -->
           <?php $view->include('comment-menu', ['variant' => 'reply']); ?>
         </div>
         <!-- Под текстом: сердечко + Reply слева, дата справа (под «тремя точками») -->
@@ -747,29 +763,7 @@ $bookPayload = [
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-  <!-- Метаданные книги для формы редактирования (book-form.js): book-form
-       открывается как /books/new?id={id}, находит блок через fetch этой же
-       страницы и префиллит поля. Контракт полей — в $bookPayload выше. -->
-  <script type="application/json" data-book-payload><?= json_encode(
-      $bookPayload,
-      JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
-  ) ?></script>
-  <!-- details-menu.js — меню «три точки» в шапке: открытие/закрытие +
-       удаление книги (DELETE /api/books/{id}, контракт — в partial) -->
-  <script src="/assets/js/details-menu.js"></script>
-  <script src="/assets/js/publication-roles.js"></script>
-  <!-- rights-modal.js — плашка выбора прав (кнопка «Опубликовать книгу»
-       у черновика); подключается до book.js, но порядок не важен —
-       обработчики вешаются делегированием на document -->
-  <script src="/assets/js/rights-modal.js"></script>
-  <!-- roles-module.js — модуль «назначение ролей» (управляет плашкой
-       публикации: window.LoreRoles; подключается после rights-modal.js) -->
-  <script src="/assets/js/roles-module.js" defer></script>
-  <!-- comments.js — общая структура комментариев (карточка, ответы, кнопки
-       Show more/less); book.js подключается после неё -->
-  <script src="/assets/js/comments.js"></script>
-  <script src="/assets/js/book.js"></script>
-  <!-- book-contents.js — контент книги: список файлов, прикрепление и
-       удаление (POST/DELETE /api/books/{id}/contents) -->
-  <script src="/assets/js/book-contents.js"></script>
+  <!-- Вся клиентская логика страницы книги (меню, роли, публикация,
+       комментарии, контент) — в pages/book-details.js. -->
+  <script type="module" src="<?= $view->asset('js/pages/book-details.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

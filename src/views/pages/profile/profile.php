@@ -64,11 +64,9 @@ if ($cuInitials === '') {
 
 <?php $view->startBlock('head_extra'); ?>
   <link rel="stylesheet" href="/assets/css/pages/profile.css">
-  <!-- comments.js — общая структура комментариев (карточка, ответы, кнопки
-       Show more/less); нужна card-feed.js (defer в main.php), который вешает
-       комментарии под пост — карточки постов тут те же, что в ленте -->
-  <script src="<?= $view->asset('js/comments.js') ?>"></script>
-  <script src="/assets/js/profile.js" defer></script>
+  <!-- Профиль: карточки постов (comments.js + card-feed.js) и сайдбар
+       публикаций (features/profile/page.js). Порядок — в pages/profile.js. -->
+  <script type="module" src="<?= $view->asset('js/pages/profile.js') ?>"></script>
 <?php $view->endBlock('head_extra'); ?>
 
 <?php $view->startBlock('content'); ?>
@@ -143,8 +141,8 @@ if ($cuInitials === '') {
             <div class="comment-card__text" data-c-text></div>
           </div>
 
-          <!-- Меню «три точки»: удаление (только автор) + «Пожаловаться»
-               (всем). Видимость пунктов гонит comments.js -->
+          <!-- Меню «три точки»: только удаление автором. Жалоб в UI нет
+               (B-10); видимость пунктов гонит comments.js. -->
           <?php $view->include('comment-menu', ['variant' => 'comment']); ?>
         </div>
 
@@ -173,7 +171,7 @@ if ($cuInitials === '') {
         <button type="button" class="comment-card__more" data-replies-toggle hidden></button>
 
         <form class="comment-reply-form" data-reply-form hidden>
-          <input type="text" class="comment-reply-form__input" placeholder="<?= $tr('common.comments.reply_placeholder') ?>" maxlength="500" autocomplete="off">
+          <input type="text" class="comment-reply-form__input" placeholder="<?= $tr('common.comments.reply_placeholder') ?>" maxlength="2000" autocomplete="off">
           <button type="submit" class="comment-reply-form__submit" disabled aria-label="<?= $tr('common.comments.reply_send') ?>">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <path d="M5 12.5L9.5 17L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -200,8 +198,8 @@ if ($cuInitials === '') {
           <div class="comment-reply__author"></div>
           <div class="comment-reply__text"></div>
         </div>
-        <!-- Меню ответа «три точки»: удаление (только автор) + «Пожаловаться»
-             (всем). Видимость пунктов гонит comments.js -->
+        <!-- Меню ответа «три точки»: только удаление автором. Жалоб в UI
+             нет (B-10); видимость пунктов гонит comments.js. -->
         <?php $view->include('comment-menu', ['variant' => 'reply']); ?>
       </div>
       <!-- Под текстом: сердечко + Reply слева, дата справа (под «тремя точками») -->

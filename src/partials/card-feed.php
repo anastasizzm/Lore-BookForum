@@ -93,8 +93,8 @@ $liked = (bool) ($liked ?? false);
               <div class="comment-card__text"><?= nl2br($view->e($text)) ?></div>
             </div>
 
-            <!-- Меню поста «три точки»: удаление (только автор) + жалоба
-                 (всем). Видимость пунктов гонит comments.js (syncPostMenu) -->
+            <!-- Меню поста «три точки»: только удаление автором.
+                 Пунктов жалоб нет (B-10); видимость гонит comments.js. -->
             <?php $view->include('comment-menu', ['variant' => 'post']); ?>
           </div>
 
@@ -124,7 +124,7 @@ $liked = (bool) ($liked ?? false);
             <?= $view->csrfField() ?>
             <input type="hidden" name="publicationId" value="<?= $publicationId ?>">
             <input type="text" class="comment-form__input" name="content"
-                   placeholder="<?= $tr('common.comments.add_comment') ?>" maxlength="500" autocomplete="off">
+                   placeholder="<?= $tr('common.comments.add_comment') ?>" maxlength="2000" autocomplete="off">
             <!-- Отправка — галочка (как у reply-формы); смысл кнопки в aria-label -->
             <button type="submit" class="comment-form__submit" disabled
                     aria-label="<?= $tr('common.comments.post') ?>">

@@ -11,7 +11,8 @@ final readonly class PostsFilters
         public ?string $search = null,
         public ?int $creatorId = null,
         public ?int $parentId = null,
-        public ?int $publicationId = null
+        public ?int $publicationId = null,
+        public bool $includeTombstones = false
     ) {}
 
     /** @param array<string, mixed> $q */
@@ -22,6 +23,7 @@ final readonly class PostsFilters
             creatorId: QueryParser::optionalPositiveInt($q, 'creator'),
             parentId: QueryParser::optionalPositiveInt($q, 'parent'),
             publicationId: QueryParser::optionalPositiveInt($q, 'publication'),
+            includeTombstones: (bool) QueryParser::optionalBool($q, 'tombstones'),
         );
     }
 }

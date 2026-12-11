@@ -16,6 +16,7 @@ use App\Controllers\Controller;
 
 use App\Services\Auth\EmailVerificationService;
 use App\Services\Auth\AccountService;
+use App\Services\Configuration\CookieService;
 use App\Services\Users\UsersService;
 
 use App\Models\Error;
@@ -25,6 +26,7 @@ use App\Constants;
 use App\ErrorCodes;
 use App\Extensions\Parsers\RouteParamParser;
 use App\Forms\Auth\AccountCreditsForm;
+use App\Exceptions\MailException;
 
 
 final class AccountController extends Controller
@@ -42,6 +44,7 @@ final class AccountController extends Controller
         private readonly EmailVerificationService $emailService,
         private readonly UsersService $usersService,
         private readonly AccountService $accountService,
+        private readonly CookieService $cookies,
         private readonly Translator $translator
     ){}
 
@@ -75,7 +78,13 @@ final class AccountController extends Controller
         if($userData === NULL)
             return $this->jsonError(new Error(ErrorCodes::NOT_FOUND, "Not found"), 404);
 
-        $this->emailService->startVerification($userId, $userData->email);
+        try {
+            $this->emailService->startVerification($userId, $userData->email);
+        } catch (MailException $e) {
+            error_log('[mail-verify] ' . $e->getMessage());
+            return $this->jsonError(new Error(ErrorCodes::UNHANDLED_EX, $this->translator->t('errors.verify.send_fail')), 503);
+        }
+
         return $this->jsonEmpty();
     }
 
@@ -96,14 +105,21 @@ final class AccountController extends Controller
 
         try 
         {
-            $this->accountService->changeCredits($userId, AccountCreditsForm::fromInput($formData));
+            $token = $this->accountService->changeCredits($userId, AccountCreditsForm::fromInput($formData));
+
+            if ($token !== null) {
+                $response = $this->jsonObject([
+                    'message' => $this->translator->t('errors.mail.verify_mail'),
+                    'code'    => ErrorCodes::ACCEPTED,
+                ], 202);
+
+                return $this->cookies->set($response, Constants::TOKEN_COOKIE, $token);
+            }
+
             return $this->jsonEmpty(201);
         }
         catch(HttpException $e)
         {
-            if ($e->getStatus() === 202)
-                return $this->jsonObject(['message' => $e->getMessage(), 'code' => $e->getErrorCode()], 202);
-            
             return $this->jsonError($e->toError(), $e->getStatus());
         }
     }

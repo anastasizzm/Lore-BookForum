@@ -27,7 +27,7 @@ $langField = $langQuery !== null && $langQuery !== ''
 
 <?php $view->startBlock('head_extra'); ?>
   <link rel="stylesheet" href="<?= $view->asset('css/pages/profile.css') ?>">
-  <script src="/assets/js/profile-edit.js" defer></script>
+  <script type="module" src="<?= $view->asset('js/pages/profile-edit.js') ?>"></script>
 <?php $view->endBlock('head_extra'); ?>
 
 <?php $view->startBlock('content'); ?>

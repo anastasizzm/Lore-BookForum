@@ -2,7 +2,7 @@
 /**
  * admin/users — таблица пользователей админки.
  *
- * Строки рисует public/assets/js/admin/features/users/list.js:
+ * Строки рисует public/assets/js/features/admin/features/users/list.js:
  *   GET /api/system/users?include=roles&page=N&ps=20
  * Роли приходят в том же ответе (include=roles), без N+1 запросов.
  * Серверного q у system users нет, поэтому поиск по Enter загружает
@@ -14,6 +14,9 @@
  *
  * Кнопки Block/Unblock открывают ConfirmModal.confirm() и вызывают
  * POST/DELETE /api/users/{id}/block; строка обновляется по ответу API.
+ * Видимость кнопок определяет system.manageAccounts (ManageAccountOperation),
+ * а не canManage строки: canManage — это ранг/managePeople. Для самого себя
+ * кнопка не рисуется (бэк запрещает self-block).
  *
  * Стили — public/assets/css/admin.css (.admin-table, .admin-toolbar,
  * .admin-badge, .admin-actions, .admin-user-roles).
@@ -59,7 +62,8 @@ $tx = static function (string $key, string $fallback) use ($view): string {
 </div>
 
 <div class="admin-table-wrap">
-  <table class="admin-table" data-admin-table="users" data-users-table>
+  <table class="admin-table" data-admin-table="users" data-users-table
+         data-users-current-id="<?= (int) ($currentUserId ?? 0) ?>">
     <thead>
       <tr>
         <th scope="col"><?= $tr('common.admin.col_id') ?></th>
@@ -110,5 +114,5 @@ $adminBoot('users', $usersBoot);
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script type="module" src="<?= $view->asset('js/admin/main.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/features/admin/main.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

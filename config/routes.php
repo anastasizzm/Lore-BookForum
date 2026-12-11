@@ -30,24 +30,24 @@ use App\Models\Access\Operations\System\AnySystemOperation;
 
 return function(Router $router)
 {
-    $router->get('/pages/test', function (HttpContext $context){
-        $page = $context->query('page');
-        if (!is_string($page)) return Response::html("<p>Provide page name in ?page query</p>");
+    // $router->get('/pages/test', function (HttpContext $context){
+    //     $page = $context->query('page');
+    //     if (!is_string($page)) return Response::html("<p>Provide page name in ?page query</p>");
 
-        return Response::html(View::render($page, $context->request->query));
-    }, 'test_pages');
+    //     return Response::html(View::render($page, $context->request->query));
+    // }, 'test_pages');
 
-    $router->get('/tests/verified', function (HttpContext $context) {
-        return Response::html("<h1>You are verified</h1>");
-    }, 'test.verified', AuthPolicy::Verified);
+    // $router->get('/tests/verified', function (HttpContext $context) {
+    //     return Response::html("<h1>You are verified</h1>");
+    // }, 'test.verified', AuthPolicy::Verified);
 
-    $router->get('/tests/auth', function (HttpContext $context) {
-        return Response::html("<h1>You are authenticated</h1>");
-    }, 'test.auth', AuthPolicy::Auth);
+    // $router->get('/tests/auth', function (HttpContext $context) {
+    //     return Response::html("<h1>You are authenticated</h1>");
+    // }, 'test.auth', AuthPolicy::Auth);
 
-    $router->get('/tests', function (HttpContext $context) {
-        return Response::html("<h1>Test completed successfully</h1>");
-    }, 'test', AuthPolicy::Auth);
+    // $router->get('/tests', function (HttpContext $context) {
+    //     return Response::html("<h1>Test completed successfully</h1>");
+    // }, 'test', AuthPolicy::Auth);
 
     // Auth
     $router->get('/auth/login', [App\Controllers\Auth\AuthController::class, 'getLogin'], 'login', AuthPolicy::Public);
@@ -84,12 +84,16 @@ return function(Router $router)
     $router->get('/articles/create', [App\Controllers\Publications\ArticlesController::class, 'getCreate'], 'articles.create', CreatePublicationOperation::class);
     $router->post('/articles/create', [App\Controllers\Publications\ArticlesController::class, 'create'], 'articles.create.submit', CreatePublicationOperation::class);
     $router->get('/articles/{articleId}', [App\Controllers\Publications\ArticlesController::class, 'retrieve'], 'articles.retrieve', ReadPublicationOperation::class);
+    $router->get('/articles/{articleId}/read', [App\Controllers\Publications\ArticlesController::class, 'read'], 'articles.read', ReadPublicationOperation::class);
     
     
     // Profile
     $router->get('/users', fn(HttpContext $ctx) => Response::html(View::render('message', ['message' => 'Page not found', 'statusCode' => 404]), 404), 'users', AuthPolicy::Auth);
     $router->get('/users/{userId}', [App\Controllers\Users\UsersController::class, 'retrieve'], 'users.profile', AuthPolicy::Auth);
     $router->get('/users/{userId}/edit', [App\Controllers\Users\UsersController::class, 'getEdit'], 'users.profile.edit', ManageAccountOperation::class);
+    $router->post('/users/{userId}/edit', [App\Controllers\Users\UsersController::class, 'postEdit'], 'users.profile.edit.submit', ManageAccountOperation::class);
+    $router->post('/users/{userId}/credits/edit', [App\Controllers\Users\UsersController::class, 'postCredits'], 'users.profile.credits.edit.submit', ManageAccountOperation::class);
+    $router->put('/users/{userId}/credits/edit', [App\Controllers\Users\UsersController::class, 'postCredits'], 'users.profile.credits.edit.submit.put', ManageAccountOperation::class);
 
     $router->get('/users/{userId}/books', [App\Controllers\Users\UsersController::class, 'getBooks'], 'users.profile.books', AuthPolicy::Auth);
     $router->get('/users/{userId}/articles', [App\Controllers\Users\UsersController::class, 'getArticles'], 'users.profile.articles', AuthPolicy::Auth);

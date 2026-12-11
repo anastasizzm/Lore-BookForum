@@ -12,7 +12,7 @@
  *   'reply'   — ответ (корень .comment-reply[data-reply-id], лишний класс
  *               comment-reply__actions на врапе).
  *
- * ПОВЕДЕНИЕ (public/assets/js/comments.js):
+ * ПОВЕДЕНИЕ (public/assets/js/features/social/comments.js):
  *   - врап [data-c-menu-wrap] показывается только автору;
  *   - пункт [data-c-delete] показывает только автор (syncOwnMenu /
  *     syncPostMenu / прогон по уже отрисованному DOM на старте).

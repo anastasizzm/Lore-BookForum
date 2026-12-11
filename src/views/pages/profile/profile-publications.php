@@ -63,8 +63,10 @@ $link = static function (?int $pageN) use ($q, $userId, $isArticles, $withLang):
 };
 
 // Имя параметра, которым API (/api/books, /api/articles) фильтрует публикации по автору.
-// Если здесь неверное имя, filters.js заметит чужие публикации в ответе и просто загрузит страницу обычным способом.
-$apiUserParam = 'creatorId';
+// API читает именно ?creator=<id>; при неверном имени filters.js увидит чужие
+// публикации в ответе. Полную перезагрузку страницы в этом случае не делаем —
+// это раньше приводило к бесконечному циклу.
+$apiUserParam = 'creator';
 
 $view->setBlock('selectedTab', 'profile');
 ?>
@@ -167,6 +169,12 @@ $view->include('library-filters', [
           // Обложка: если у item есть coverUrl/cover — используем; иначе сразу cover--empty
           $coverUrl = $item->coverUrl ?? ($item->cover ?? null);
           $hasCover = !empty($coverUrl);
+
+          // Тип публикации: у статьи — type, у книги — category (BasicModel).
+          $metaModel = $isArticles ? ($item->type ?? null) : ($item->category ?? null);
+          $metaTitle = is_object($metaModel)
+            ? (string) ($metaModel->title ?? $metaModel->name ?? '')
+            : (string) ($metaModel ?? '');
         ?>
         <article class="card-base card-book">
           <a class="card-book__link" href="<?= $view->e($itemUrl) ?>">
@@ -184,6 +192,9 @@ $view->include('library-filters', [
             <h3 class="card-book__title"><?= $view->e($item->title) ?></h3>
           </a>
           <p class="card-book__author"><?= $view->e($userName) ?></p>
+          <?php if ($metaTitle !== ''): ?>
+            <p class="card-book__author card-book__meta"><?= $view->e($metaTitle) ?></p>
+          <?php endif; ?>
         </article>
       <?php endforeach; ?>
     </div>
@@ -206,5 +217,5 @@ $view->include('library-filters', [
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script src="<?= $view->asset('js/filters.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/pages/library.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

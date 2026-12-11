@@ -4,7 +4,7 @@
  *
  * Плашка по центру экрана, фон затемнён. Одна на страницу, лежит в main-layout.
  *
- * Использование (см. public/assets/js/modal.js):
+ * Использование (см. public/assets/js/core/global/modal.js):
  *   1. Программно — ConfirmModal.confirm({title, message, confirmText, danger})
  *      возвращает Promise<boolean>; подходит для удаления поста и т.п.
  *   2. Декларативно — атрибуты data-confirm* на кнопке или ссылке

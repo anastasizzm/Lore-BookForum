@@ -17,7 +17,7 @@
  *
  * ПРАВА: права текущего пользователя приходят в сайдбар вместе с контекстом,
  * а карточки скрываются на клиенте через permissions.js по реальным правилам
- * GET /api/system/rules. 'requires' — ключ из public/assets/js/permissions.js.
+ * GET /api/system/rules. 'requires' — ключ из public/assets/js/core/global/permissions.js.
  * Если правила не загрузились, карточка остаётся скрытой (fail-closed).
  *
  * СЧЁТЧИКИ: API админки их не отдаёт, поэтому цифры не показываем вовсе —
@@ -138,5 +138,5 @@ $cardHref = static function (array $card) use ($view): string {
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-  <script src="<?= $view->asset('js/admin/dashboard.js') ?>"></script>
+  <script src="<?= $view->asset('js/features/admin/dashboard.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

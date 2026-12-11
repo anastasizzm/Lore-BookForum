@@ -41,7 +41,8 @@ $langField = $langQuery !== null && $langQuery !== ''
  *     обложка    POST  /api/files/upload          (category=cover) → iconId
  *     публикация POST  /api/articles/{id}/publish (окно выбора прав, article-publish.js)
  *   Аннотация и заметка автора необязательны (пустые строки допустимы);
- *   жанр/тип проверяются при публикации.
+ *   жанр/тип обязательны всегда — и для черновика (бэк требует genreId/typeId).
+ *   Аннотация — до 4000 символов (PublicationFormValidator::DESCR_MAX_LEN).
  *   data-version — текущая версия контента для If-Match (необязательно: иначе берём из
  *   ETag ответа GET /api/articles/{id}/content).
  *        Ответ: 200/201 { data: { id, redirect: '/articles/{id}', edit_url: '/articles/{id}/edit' } }.
@@ -49,10 +50,9 @@ $langField = $langQuery !== null && $langQuery !== ''
  *        «Черновик» и кнопка «Publish» внизу.
  *
  *   POST /api/articles/{id}/publish  → api.articles.publish, AuthPolicy::Verified
- *        multipart: editor_ids[] (ID соавторов-редакторов, можно пусто). Повторно проверяет
- *        статью; успех → { data: { id, redirect } } и статья опубликована.
- *   GET  /api/articles/{id}/rights   → текущие права (для окна): { data: { editor_ids: [..] } },
- *        необязательно (404 фронт игнорирует).
+ *        пустое тело: editor_ids[] бэк не читает, людей/роли сохраняет
+ *        roles-module.js отдельными запросами. Повторно проверяет статью;
+ *        успех → { data: { id, redirect } } и статья опубликована.
  *   GET  /api/users?page=&q=         → список для окна прав: { items: [{ id, username, name,
  *        surname, email? }], meta: { hasNext } }.
  *   POST /api/articles/images → api.articles.images,  AuthPolicy::Verified
@@ -208,7 +208,8 @@ $richEditor = static function (
  * были только разметкой без префилла и сохранения. Теперь оба пункта меню
  * «три точки» ведут на эту же полную форму (#step-1 / #step-2): edit-режим
  * уже умеет сохранение через PATCH + PUT content, а article-form.js при
- * открытии подтягивает данные статьи со страницы /articles/{id}.
+ * открытии подтягивает метаданные из GET /api/articles/{id}, а текст — из
+ * GET /api/articles/{id}/content.
  * Старый query-параметр part игнорируется.
  */
 ?>
@@ -224,13 +225,9 @@ $richEditor = static function (
   <link rel="stylesheet" href="<?= $view->asset('css/modules/publication-roles.css') ?>">
   <!-- новое меню ролей (roles-module) внутри article-rights-dialog -->
   <link rel="stylesheet" href="<?= $view->asset('css/modules/roles-module.css') ?>">
-  <script src="<?= $view->asset('js/publication-roles.js') ?>" defer></script>
-  <script src="<?= $view->asset('js/article-publish.js') ?>" defer></script>
-  <script src="<?= $view->asset('js/roles-module.js') ?>" defer></script>
-  <script src="<?= $view->asset('js/article-text.js') ?>" defer></script>
-  <script src="<?= $view->asset('js/article-form.js') ?>" defer></script>
-  <!-- удаление статьи прямо с экрана редактирования -->
-  <script src="<?= $view->asset('js/details-menu.js') ?>" defer></script>
+  <!-- Форма статьи: article-text (UMD), окно публикации и модуль ролей,
+       затем сама форма. Порядок задаёт pages/article-form.js. -->
+  <script type="module" src="<?= $view->asset('js/pages/article-form.js') ?>"></script>
 <?php $view->endBlock('head_extra'); ?>
 
 <?php $view->startBlock('content'); ?>
@@ -340,6 +337,37 @@ $richEditor = static function (
           <div class="form-field">
             <span class="form-field__label" id="articleFragmentLabel"><?= $tr('common.articleform.field_fragment') ?></span>
 
+            <!-- Бэку достаточно диапазона страниц: выделение текста в PDF
+                 не обязательно. Окно просмотра книги — необязательный помощник
+                 (подставляет страницы и текст фрагмента). -->
+            <div class="form-row--two-cols">
+              <div class="form-field">
+                <label for="articlePageStart"><?= $tr('common.articleform.field_page_start') ?></label>
+                <input class="form-field__input"
+                       type="number"
+                       min="1"
+                       step="1"
+                       inputmode="numeric"
+                       id="articlePageStart"
+                       name="page_start"
+                       value="<?= $view->e($val('page_start')) ?>"
+                       data-excerpt-field>
+              </div>
+
+              <div class="form-field">
+                <label for="articlePageEnd"><?= $tr('common.articleform.field_page_end') ?></label>
+                <input class="form-field__input"
+                       type="number"
+                       min="1"
+                       step="1"
+                       inputmode="numeric"
+                       id="articlePageEnd"
+                       name="page_end"
+                       value="<?= $view->e($val('page_end')) ?>"
+                       data-excerpt-field>
+              </div>
+            </div>
+
             <div class="fragment-box">
               <p class="fragment-box__summary" data-fragment-summary aria-labelledby="articleFragmentLabel"
                  aria-live="polite"><?= $tr('common.articleform.fragment_empty') ?></p>
@@ -350,8 +378,8 @@ $richEditor = static function (
             <p class="article-form__hint"><?= $tr('common.articleform.fragment_hint') ?></p>
             <?= $errorBox('fragment') ?>
 
-            <?php foreach (['page_start', 'start_offset', 'start_line', 'start_char', 'start_quote',
-                            'page_end', 'end_offset', 'end_line', 'end_char', 'end_quote'] as $anchorKey): ?>
+            <?php foreach (['start_offset', 'start_line', 'start_char', 'start_quote',
+                            'end_offset', 'end_line', 'end_char', 'end_quote'] as $anchorKey): ?>
               <input type="hidden" name="<?= $anchorKey ?>" value="<?= $view->e($val($anchorKey)) ?>" data-excerpt-field>
             <?php endforeach; ?>
             <input type="hidden" name="anchor_version" value="<?= $view->e($val('anchor_version', '1')) ?>" data-excerpt-field>
@@ -377,12 +405,19 @@ $richEditor = static function (
               </div>
 
               <div class="cover-upload__controls">
-                <input class="form-field__input form-field__input--file"
+                <!-- Нативная строка браузера («Choose file») не переводится:
+                     input спрятан, клик ведёт локализованная кнопка-лейбл.
+                     Файл грузится отдельным POST /api/files/upload, поэтому
+                     name у input не нужен. -->
+                <input class="file-input-hidden"
                        type="file"
                        id="articleCover"
-                       name="cover"
                        accept="image/jpeg,image/png,image/webp"
                        data-cover-input>
+                <label class="btn btn--secondary file-upload__button" for="articleCover">
+                  <span data-file-button-text><?= $tr('common.articleform.cover_choose') ?></span>
+                  <span class="file-upload__button-state" data-file-button-state><?= $tr('common.articleform.cover_none') ?></span>
+                </label>
                 <p class="article-form__hint"><?= $tr('common.articleform.cover_hint') ?></p>
                 <button class="btn btn--secondary"
                         type="button"
@@ -419,7 +454,7 @@ $richEditor = static function (
                         data-selected="<?= $view->e($genreValue) ?>"
                         data-placeholder="<?= $tr('common.articleform.select_placeholder') ?>">
                   <?php if ($genreValue !== ''): ?>
-                    <option value="<?= $view->e($genreValue) ?>" selected><?= $view->e($genreValue) ?></option>
+                    <option value="<?= $view->e($genreValue) ?>" selected><?= $tr('common.articleform.select_placeholder') ?></option>
                   <?php else: ?>
                     <option value="" selected disabled><?= $tr('common.articleform.select_placeholder') ?></option>
                   <?php endif; ?>
@@ -436,7 +471,7 @@ $richEditor = static function (
                         data-selected="<?= $view->e($typeValue) ?>"
                         data-placeholder="<?= $tr('common.articleform.select_placeholder') ?>">
                   <?php if ($typeValue !== ''): ?>
-                    <option value="<?= $view->e($typeValue) ?>" selected><?= $view->e($typeValue) ?></option>
+                    <option value="<?= $view->e($typeValue) ?>" selected><?= $tr('common.articleform.select_placeholder') ?></option>
                   <?php else: ?>
                     <option value="" selected disabled><?= $tr('common.articleform.select_placeholder') ?></option>
                   <?php endif; ?>
@@ -490,7 +525,7 @@ $richEditor = static function (
                     id="articleAnnotation"
                     name="annotation"
                     rows="6"
-                    maxlength="5000"
+                    maxlength="4000"
                     placeholder="<?= $tr('common.articleform.annotation_ph') ?>"><?= $view->e($val('annotation')) ?></textarea>
           <?= $errorBox('annotation') ?>
         </div>

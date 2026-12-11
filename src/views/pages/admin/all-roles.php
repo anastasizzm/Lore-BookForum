@@ -105,11 +105,17 @@ if (is_array($serverRoles)) {
         return $item;
     }, $serverRoles);
 }
-$adminBoot('all-roles', $serverRoles);
+if (is_array($serverRoles)) {
+    // meta нужен фронту, чтобы дочитать страницы для локальных фильтра/сортировки.
+    $adminBoot('all-roles', [
+        'items' => $serverRoles,
+        'meta'  => is_array($meta ?? null) ? $meta : null,
+    ]);
+}
 ?>
 
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script type="module" src="<?= $view->asset('js/admin/main.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/features/admin/main.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

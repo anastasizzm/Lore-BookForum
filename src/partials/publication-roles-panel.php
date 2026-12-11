@@ -6,7 +6,7 @@
  * publish) и в окно публикации статьи (article-rights-dialog). Показывает
  * бейджи ролей публикации и её участников, когда id уже известен.
  *
- * Данные грузит JS (public/assets/js/publication-roles.js):
+ * Данные грузит JS (public/assets/js/features/publication/roles-panel.js):
  *   GET /api/publications/{id}/roles  → { items: [ { role, pubPermissions, … } ] }
  *   GET /api/publications/{id}/users  → { items: [ { id, username, … } ] }
  * при недоступности роутов — встроенный мок (режим data-pub-roles-api="mock").

@@ -33,7 +33,7 @@ final class CsrfMiddleware implements Middleware
     public function handle(HttpContext $ctx, callable $next): Response
     {
         $csrf = $ctx->cookie(Constants::CSRF_COOKIE);
-        $isCsrfSet = is_string($csrf);
+        $isCsrfSet = is_string($csrf) || !empty($csrf);
         
         if(in_array($ctx->request->method, Constants::PROTECTED_METHODS, true))
         {

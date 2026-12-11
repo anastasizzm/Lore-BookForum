@@ -57,6 +57,18 @@ if ($item !== null) {
 
     $saved = (bool) ($passedSaved ?? $get($item, 'isSaved') ?? $get($item, 'saved') ?? false);
 
+    // Тип публикации: у книг — category (справочник категорий), у статей —
+    // type (справочник типов). Оба приходят как BasicModel {id, title}.
+    $metaRaw   = $isArticles ? $get($item, 'type') : $get($item, 'category');
+    $metaTitle = '';
+    if (is_object($metaRaw)) {
+        $metaTitle = (string) ($metaRaw->title ?? $metaRaw->name ?? '');
+    } elseif (is_array($metaRaw)) {
+        $metaTitle = (string) ($metaRaw['title'] ?? $metaRaw['name'] ?? '');
+    } elseif (is_scalar($metaRaw)) {
+        $metaTitle = (string) $metaRaw;
+    }
+
     // Статус чтения. Контекст пользователя есть у книг и статей
     // (PublicationContext.readingStatus: none | reading | ended).
     $rsRaw = $passedReadingStatus ?? $get($item, 'readingStatus');
@@ -77,6 +89,16 @@ if ($item !== null) {
     $saved         = (bool)   ($saved         ?? false);
     $readingStatus = (string) ($readingStatus ?? 'none');
     $pubStatus     = (string) ($pubStatus     ?? '');
+    // Плоский интерфейс: тип/категорию может передать вызывающая вьюха.
+    $metaRaw   = $metaTitle ?? ($isArticles ? ($type ?? null) : ($category ?? null));
+    $metaTitle = '';
+    if (is_object($metaRaw)) {
+        $metaTitle = (string) ($metaRaw->title ?? $metaRaw->name ?? '');
+    } elseif (is_array($metaRaw)) {
+        $metaTitle = (string) ($metaRaw['title'] ?? $metaRaw['name'] ?? '');
+    } elseif (is_scalar($metaRaw)) {
+        $metaTitle = (string) $metaRaw;
+    }
 }
 
 // --- Тип публикации для Save ---
@@ -84,7 +106,11 @@ $saveType  = $isArticles ? 'article' : 'book';
 $isArticle = $isArticles;
 $saveAttr  = $isArticle ? 'data-save-article' : 'data-save-book';
 $idAttr    = $isArticle ? 'data-article-id'   : 'data-book-id';
-$saveLabel = $saved ? 'Remove from saved' : 'Save ' . $saveType;
+$saveLabel = $saved
+    ? $view->t('common.book.unsave')
+    : $view->t($isArticle ? 'common.article.save' : 'common.book.save');
+$openLabel = $view->t($isArticle ? 'common.drafts.open' : 'common.article.open_book') . ': ' . $title;
+$openAuthorLabel = $view->t('common.book.open_author_aria', ['name' => $authorName]);
 
 $hasCover = $cover !== '';
 
@@ -136,7 +162,7 @@ $isDraft = (string) $pubStatus === 'draft';
   <h3 class="card-book__title">
     <a class="card-book__link"
        href="<?= $view->e($bookUrl) ?>"
-       aria-label="Open <?= $view->e($saveType) ?>: <?= $view->e($title) ?>">
+       aria-label="<?= $view->e($openLabel) ?>">
       <?= $view->e($title) ?>
     </a>
   </h3>
@@ -145,10 +171,14 @@ $isDraft = (string) $pubStatus === 'draft';
     <p class="card-book__author">
       <a class="card-book__author-link"
          href="<?= $view->e($authorUrl) ?>"
-         aria-label="Open author profile: <?= $view->e($authorName) ?>">
+         aria-label="<?= $view->e($openAuthorLabel) ?>">
         <?= $view->e($authorName) ?>
       </a>
     </p>
+  <?php endif; ?>
+
+  <?php if ($metaTitle !== ''): ?>
+    <p class="card-book__author card-book__meta"><?= $view->e($metaTitle) ?></p>
   <?php endif; ?>
 
 </article>

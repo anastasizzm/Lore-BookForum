@@ -10,11 +10,12 @@
  *   $book   — объект книги (title и т.п.), если контроллер его передаст,
  *   $fileId  — id файла книги (строка; Publications\BooksController::read);
  *              читалка берёт PDF из GET /api/files/{fileId}/download
- *   $initial — позиция чтения из read(): ['pageNumber' => N] (без прогресса — 1).
- *              Уходит в data-start-page; $startPage — прямой запасной вариант
+ *   $initial — позиция чтения из read(): ['pageNumber' => N] либо null, если
+ *              прогресса ещё нет. null => data-start-page не выводится, и
+ *              читалка берёт страницу из localStorage. $startPage — запасной вариант
  *   $pdfUrl  — можно задать адрес PDF напрямую (приоритетнее $fileId)
  *
- * Логика — public/assets/js/book-read.js (модуль, PDF.js лежит в js/pdfjs/).
+ * Логика — public/assets/js/features/book/reader.js (модуль, PDF.js лежит в js/pdfjs/).
  */
 
 $bookId = (int) ($bookId ?? 0);
@@ -27,6 +28,9 @@ if ($bookId <= 0) {
 $title  = is_object($book)
     ? (string) ($book->title ?? '')
     : (string) ($book['title'] ?? '');
+if (isset($readerTitle) && trim((string) $readerTitle) !== '') {
+    $title = trim((string) $readerTitle);
+}
 
 // id файла: из контроллера или из книги (объект/массив); Stringable-id приводим к строке
 $fileRaw = $fileId ?? (is_object($book) ? ($book->fileId ?? null) : ($book['fileId'] ?? null));
@@ -36,7 +40,15 @@ $pdfUrl  = (string) ($pdfUrl ?? ($fileId !== '' ? '/api/files/' . rawurlencode($
 $startPage = isset($startPage)
     ? max(0, (int) $startPage)
     : (is_array($initial ?? null) && isset($initial['pageNumber']) ? max(0, (int) $initial['pageNumber']) : null);
-$backUrl = $bookId ? '/books/' . $bookId : '/books';
+$backUrl = $backUrl ?? ($bookId ? '/books/' . $bookId : '/books');
+$backLabelKey = is_string($backLabelKey ?? null) && $backLabelKey !== ''
+    ? $backLabelKey
+    : 'common.reader.back';
+
+// Article excerpt mode: only page_start..page_end, no reading progress.
+$rangeStart = isset($pageStart) ? max(1, (int) $pageStart) : null;
+$rangeEnd = isset($pageEnd) ? max($rangeStart ?? 1, (int) $pageEnd) : null;
+$trackProgress = !isset($trackProgress) || (bool) $trackProgress;
 ?>
 
 <?php $view->extends('main'); ?>
@@ -73,7 +85,10 @@ $view->setBlock('selectedTab', $selectedTab);
          data-reader
          data-book-id="<?= $bookId ?>"
          data-format="pdf"
-         data-pdf-url="<?= $view->e($pdfUrl) ?>"<?= $startPage !== null ? ' data-start-page="' . $startPage . '"' : '' ?>>
+         data-pdf-url="<?= $view->e($pdfUrl) ?>"
+         data-track-progress="<?= $trackProgress ? '1' : '0' ?>"
+         data-range-start="<?= $rangeStart ?? '' ?>"
+         data-range-end="<?= $rangeEnd ?? '' ?>"<?= $startPage !== null ? ' data-start-page="' . $startPage . '"' : '' ?>>
 
   <div class="reader__toolbar">
 
@@ -122,21 +137,12 @@ $view->setBlock('selectedTab', $selectedTab);
     </canvas>
   </div>
 
-  <p><a href="<?= $view->e($backUrl) ?>">&larr; <?= $tr('common.reader.back') ?></a></p>
+  <p><a href="<?= $view->e($backUrl) ?>">&larr; <?= $tr($backLabelKey) ?></a></p>
 
 </section>
 
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<?php
-// Явный cache-bust для ES-модуля читалки: $view->asset() в текущей сборке
-// не всегда добавляет ?v=, а старый закэшированный модуль ломал сохранение
-// прогресса (старый контракт полей).
-$bookReadJsFile = dirname(__DIR__, 4) . '/public/assets/js/book-read.js';
-$bookReadJsUrl  = $view->asset('js/book-read.js');
-$bookReadJsUrl .= (str_contains($bookReadJsUrl, '?') ? '&' : '?')
-    . 'v=' . (@filemtime($bookReadJsFile) ?: '1');
-?>
-<script type="module" src="<?= $view->e($bookReadJsUrl) ?>"></script>
+<script type="module" src="<?= $view->asset('js/pages/book-read.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

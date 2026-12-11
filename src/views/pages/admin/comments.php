@@ -2,7 +2,7 @@
 /**
  * admin/comments — модерация комментариев (роут /admin/posts).
  *
- * Строки рисует public/assets/js/admin/features/comments/list.js:
+ * Строки рисует public/assets/js/features/admin/features/comments/list.js:
  *   GET    /api/posts?page=N&ps=20&q=…
  *   DELETE /api/posts/{id}
  * Поиск уходит в API только по Enter (и при очистке поля крестиком),
@@ -103,5 +103,5 @@ $adminBoot('comments', $items ?? null);
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-<script type="module" src="<?= $view->asset('js/admin/main.js') ?>"></script>
+<script type="module" src="<?= $view->asset('js/features/admin/main.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>

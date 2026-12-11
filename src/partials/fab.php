@@ -4,7 +4,7 @@
  *
  * Подключается ОДИН раз в layouts/main.php (после confirm-modal):
  *   <?php $view->include('fab'); ?>
- * Логика — public/assets/js/fab.js, стили — public/assets/css/fab.css.
+ * Логика — public/assets/js/pages/fab.js, стили — public/assets/css/fab.css.
  *
  * Показывается только подтверждённым пользователям ($is_verified — общий глобал из
  * ViewGlobalsMiddleware): оба маршрута создания требуют AuthPolicy::Verified.

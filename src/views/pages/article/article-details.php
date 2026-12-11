@@ -21,6 +21,7 @@
  *
  * Ожидаемые переменные от контроллера:
  *   $article — объект App\Models\Publications\Article
+ *   $authors — список авторов (роль AUTHOR_ROLE_ID) либо владелец, если роли не назначены
  *   $comments — массив постов (те же поля, что в feed-list.php);
  *               контроллер его НЕ передаёт — book.js подгружает комментарии
  *               сам из GET /api/posts?publication={id}&include=creator (P0-5)
@@ -70,6 +71,14 @@ $str = static function ($v): string {
     return '';
 };
 
+// Чтение поля и из объекта, и из массива (тест-роут /pages/test передаёт
+// данные вьюхи query-массивами, объектов там нет).
+$get = static function ($src, string $key, $default = null) {
+    if (is_array($src)) return array_key_exists($key, $src) ? $src[$key] : $default;
+    if (is_object($src)) return $src->$key ?? $default;
+    return $default;
+};
+
 /* ---------- Скалярные значения ---------- */
 
 // id статьи: и из объекта, и из массива (тест-роут /pages/test отдаёт
@@ -117,24 +126,40 @@ if (($article->createdAt ?? null) instanceof \DateTimeInterface) {
 
 /* ---------- Автор ---------- */
 
-$authorName = '';
-if (($article->creator ?? null) !== null) {
-    $authorName = trim(($article->creator->name ?? '') . ' ' . ($article->creator->surname ?? ''));
-    if ($authorName === '') {
-        $authorName = (string) ($article->creator->username ?? '');
+$authorNames = [];
+foreach (($authors ?? []) as $author) {
+    $name = trim((string) $get($author, 'name', '') . ' ' . (string) $get($author, 'surname', ''));
+    if ($name === '') {
+        $name = (string) $get($author, 'username', '');
+    }
+    if ($name !== '') $authorNames[] = $name;
+}
+
+// Без назначенных ролей авторов показываем владельца публикации (не creator).
+if ($authorNames === []) {
+    $owner = $get($article, 'owner', null);
+    if ($owner !== null) {
+        $name = trim((string) $get($owner, 'name', '') . ' ' . (string) $get($owner, 'surname', ''));
+        if ($name === '') {
+            $name = (string) $get($owner, 'username', '');
+        }
+        if ($name !== '') $authorNames[] = $name;
     }
 }
+$authorName = implode(', ', $authorNames);
 
 /* ---------- Владелец публикации (для кнопок Edit/Delete/Publish) ----------
  * Как в book-details: глобальные /api/publications/rules owner-override не
- * отдают, поэтому «это моя статья» считаем по creator.id и отдаём в
+ * отдают, поэтому «это моя статья» считаем по owner_id и отдаём в
  * details-menu как $isOwner — там он рендерится в data-requires-owner,
  * и permissions.js складывает признак с правилами.
  */
-$creatorObj = is_object($article) ? ($article->creator ?? null) : null;
-$creatorId  = is_object($creatorObj) ? (int) ($creatorObj->id ?? 0) : 0;
+$ownerId  = (int) $get($article, 'ownerId', 0);
+if ($ownerId <= 0) {
+    $ownerId = (int) $get($get($article, 'owner', null), 'id', 0);
+}
 $viewerId   = (int) ($currentUserId ?? 0);
-$isOwnerPub = $viewerId > 0 && $creatorId > 0 && $viewerId === $creatorId;
+$isOwnerPub = $viewerId > 0 && $ownerId > 0 && $viewerId === $ownerId;
 
 /* ---------- Статус публикации (бейдж «Черновик» + publish-bar) ----------
  * Приоритет — явный $status от контроллера, иначе поле модели
@@ -158,25 +183,45 @@ $isDraft   = $status === 'draft';
 
 /* ---------- Жанр / DOI ---------- */
 
-$genreTitle = $str($article->genre ?? null);
+$genreTitle = $str(is_array($article) ? ($article['genre'] ?? null) : ($article->genre ?? null));
+// Тип статьи (справочник types; не путать со структурным contentMode).
+$typeTitle  = $str(is_array($article) ? ($article['type'] ?? null) : ($article->type ?? null));
 // DOI — колонка articles.doi (ArticlesScriptDirector выбирает её явно);
 // объект (прод) или query-массив (тест-роут).
 $doi        = $str(is_array($article) ? ($article['doi'] ?? null) : ($article->doi ?? null));
 
 /* ---------- Тип статьи / книга-источник ---------- */
 /**
- * Структурный тип лежит в contentData, а не в ->type (->type — это «жанр» статьи
- * из таблицы types: Article / Review / …). Отрывок из книги = contentData
- * содержит bookData — отсюда же берём id книги для ссылки «Open book» (P1-6).
+ * Структурный тип лежит в contentData (ContentData — отдельная модель,
+ * контроллер передаёт её как $contentData), а не в ->type (->type — «тип»
+ * статьи из таблицы types: Article / Review / …). Отрывок из книги =
+ * contentData содержит bookData — отсюда id книги и диапазон страниц.
+ * contentMode читаем из модели как fallback: у легаси-записей без
+ * contentData он всё равно позволяет распознать отрывок.
  */
-$contentData = $article->contentData ?? null;
+$contentData = $contentData ?? null;
 $bookData    = $contentData?->getBookData();
-$contentMode = is_object($article) ? ($article->contentMode ?? null) : null;
+$contentModeRaw = is_array($article) ? ($article['contentMode'] ?? null) : ($article->contentMode ?? null);
+$contentMode = $contentModeRaw instanceof \App\Models\Enums\ArticleContentMode ? $contentModeRaw : null;
+if ($contentMode === null && is_string($contentModeRaw)) {
+    $contentMode = \App\Models\Enums\ArticleContentMode::tryFrom($contentModeRaw);
+}
 $isBookExcerpt = $bookData !== null
-    || ($contentMode instanceof \App\Models\Enums\ArticleContentMode
-        && $contentMode->value === 'book');
-$bookId    = (int) ($bookData?->bookId ?? (is_object($article) ? ($article->bookId ?? 0) : 0));
-$bookTitle = $str($bookData?->book ?? (is_object($article) ? ($article->book ?? null) : null));
+    || ($contentMode !== null && $contentMode->value === 'book');
+// Книга-источник: PublicationShort из include `book` (retrieve), иначе
+// id/заголовок, переданные плоскими полями (тест-роут /pages/test).
+$bookObj = is_array($article) ? ($article['book'] ?? null) : ($article->book ?? null);
+$bookTitle = $str($bookObj);
+if ($bookTitle === '' && is_array($article)) {
+    $bookTitle = $str($article['bookTitle'] ?? null);
+}
+$bookId = (int) ($bookData?->bookId ?? 0);
+if ($bookId <= 0) {
+    $bookId = (int) (is_array($article) ? ($article['bookId'] ?? 0) : ($article->bookId ?? 0));
+}
+if ($bookId <= 0 && is_object($bookObj)) {
+    $bookId = (int) ($bookObj->id ?? 0);
+}
 
 /* ---------- Аннотация / заметка / контент ---------- */
 // В модели поля называются description / authorNotes (не annotation / authorNote).
@@ -188,7 +233,8 @@ $authorNote = (string) ($article->authorNotes ?? '');
 if (preg_replace('/[\s\x{00A0}\x{200B}]+/u', '', $authorNote) === '') {
     $authorNote = '';
 }
-$content    = (string) ($contentData?->getContent() ?? '');
+// Текст статьи намеренно НЕ префиллим в article-reader: partial экранирует
+// HTML, а читалка лениво подгружает уже санитизированный контент из API.
 
 /* ---------- Книга-источник (для отрывка) ---------- */
 
@@ -198,14 +244,13 @@ $pageLang  = isset($_GET['lang']) && is_string($_GET['lang']) && $_GET['lang'] !
     ? $_GET['lang']
     : (method_exists($view, 'locale') ? $view->locale() : '');
 
-// Отрывок открывается сразу в читалке на первой странице фрагмента,
-// а не на странице деталей книги.
+// Отрывок открывается в отдельной читалке статьи: она показывает только
+// страницы page_start..page_end и не сохраняет прогресс чтения книги.
 $bookReadUrl = '#';
 if ($bookId > 0) {
-    $bookReadUrl = '/books/' . $bookId . '/read'
-        . (!empty($pageStart) ? '?page=' . (int) $pageStart : '');
+    $bookReadUrl = '/articles/' . $articleId . '/read';
     if ($pageLang !== '') {
-        $bookReadUrl .= (str_contains($bookReadUrl, '?') ? '&' : '?') . 'lang=' . urlencode($pageLang);
+        $bookReadUrl .= '?lang=' . urlencode($pageLang);
     }
 }
 
@@ -256,37 +301,32 @@ if (!empty($iconId)) {
 }
 
 /* ---------- Данные статьи для формы редактирования ----------
- * Веб-роута /articles/{id}/edit нет, поэтому полная форма (article-form)
- * забирает этот JSON со страницы статьи и префиллит поля. Контент/отрывок
- * форма догружает отдельно из GET /api/articles/{id}/content.
+ * Форма правки (/articles/create?id=N) берёт метаданные из
+ * GET /api/articles/{id}?include=..., а текст/отрывок — отдельно из
+ * GET /api/articles/{id}/content. Серверный JSON-блок больше не нужен.
  */
-$articleMode = ($contentMode instanceof \App\Models\Enums\ArticleContentMode)
-    ? $contentMode->value
-    : ($isBookExcerpt ? 'book' : 'text');
-$articleTypeId = (int) (is_object($article) ? ($article->type->id ?? 0) : 0);
-$articleGenreId = (int) (is_object($article) && method_exists($article, 'getGenreId')
-    ? $article->getGenreId()
-    : 0);
-
-$articlePayload = [
-    'id'          => $articleId,
-    'title'       => (string) ($article->title ?? ''),
-    'description' => $annotation,
-    'authorNotes' => $authorNote,
-    'genreId'     => $articleGenreId,
-    'typeId'      => $articleTypeId,
-    'doi'         => $doi,
-    'iconId'      => $iconIdStr,
-    'mode'        => $articleMode === 'book' ? 'excerpt' : 'standalone',
-    'bookId'      => $bookId,
-    'bookTitle'   => $bookTitle,
-];
 ?>
 <?php $view->extends('main'); ?>
 
 <?php $view->setBlock('selectedTab', 'library'); ?>
 
-<?php $view->startBlock('title'); ?><?= $tr('common.article.page_title') ?><?php $view->endBlock('title'); ?>
+<?php
+/* ---------- SEO: title / description ---------- */
+$seoTitle = trim((string) (is_array($article) ? ($article['title'] ?? '') : ($article->title ?? '')));
+if ($seoTitle === '') {
+    $seoTitle = $view->t('common.article.page_title');
+}
+
+$seoDescription = trim(preg_replace('/\s+/u', ' ', strip_tags($annotation)) ?? '');
+if ($seoDescription === '') {
+    $seoDescription = $view->t('common.seo.description');
+} elseif (mb_strlen($seoDescription) > 160) {
+    $seoDescription = rtrim(mb_substr($seoDescription, 0, 157)) . '…';
+}
+?>
+
+<?php $view->startBlock('title'); ?><?= $view->e($seoTitle) ?> — <?= $tr('common.common.app_name') ?><?php $view->endBlock('title'); ?>
+<?php $view->startBlock('description'); ?><?= $view->e($seoDescription) ?><?php $view->endBlock('description'); ?>
 
 <?php $view->startBlock('head_extra'); ?>
   <link rel="stylesheet" href="<?= $view->asset('css/pages/book.css') ?>">
@@ -298,7 +338,7 @@ $articlePayload = [
 <?php $view->startBlock('content'); ?>
 
   <div class="book-page-header">
-    <h1 class="book-page-title"><?= $tr('common.article.page_title') ?></h1>
+    <h1 class="book-page-title"><?= $view->e($seoTitle) ?></h1>
     <?php if ($isDraft): ?>
       <!-- Метка черновика: статья ещё не опубликована -->
       <span class="book-page-header__badge"
@@ -349,14 +389,15 @@ $articlePayload = [
           </svg>
         </button>
         <?php
-          // Отрывок из книги читается на странице книги (редирект сразу
-          // в читалку на pageStart). Standalone-статья открывается в
-          // модальном оверлее поверх страницы (article-reader.php).
+          // Отрывок из книги читается в отдельной читалке статьи
+          // (/articles/{id}/read) только на страницах фрагмента.
+          // Standalone-статья открывается в модальном оверлее поверх
+          // страницы (article-reader.php).
         ?>
         <?php if ($isBookExcerpt): ?>
-          <!-- pageStart живёт в contentData, который бэк отдаёт отдельным
-               GET /api/articles/{id}/content; article-reader.js подставит
-               redirectUrl с ?page=, если в web-модели его ещё нет. -->
+          <!-- pageStart/pageEnd живут в contentData, который бэк отдаёт
+               отдельным GET /api/articles/{id}/content; отдельная читалка
+               сама берёт диапазон страниц из статьи. -->
           <a class="btn btn--primary btn--pill"
              href="<?= $view->e($bookReadUrl) ?>"
              data-article-book-read
@@ -432,11 +473,24 @@ $articlePayload = [
         <p class="info-box__meta"><?= $tr('common.book.genre', ['value' => $genreTitle]) ?></p>
       <?php endif; ?>
 
+      <?php /* Тип статьи из справочника types (Article / Review / …) */ ?>
+      <?php if ($typeTitle !== ''): ?>
+        <p class="info-box__meta"><?= $tr('common.article.type_line', ['value' => $typeTitle]) ?></p>
+      <?php endif; ?>
+
       <?php if ($isBookExcerpt): ?>
         <p class="info-box__meta"><?= $tr('common.article.type_excerpt') ?></p>
-        <?php if ($bookTitle !== ''): ?>
+        <?php /* Источник отрывка: ссылка на книгу + диапазон страниц.
+                 Показываем и при одном только bookId; скрываем, если нет
+                 ни заголовка, ни id. */ ?>
+        <?php if ($bookTitle !== '' || $bookId > 0): ?>
           <p class="info-box__meta">
-            <?= $tr('common.article.book_line', ['value' => $bookTitle]) ?>
+            <?php if ($bookId > 0): ?>
+              <?= $tr('common.article.book_line', ['value' => '']) ?><a class="link"
+                 href="/books/<?= (int) $bookId ?><?= $pageLang !== '' ? '?lang=' . urlencode($pageLang) : '' ?>"><?= $view->e($bookTitle !== '' ? $bookTitle : (string) $bookId) ?></a>
+            <?php else: ?>
+              <?= $tr('common.article.book_line', ['value' => $bookTitle]) ?>
+            <?php endif; ?>
             <?php if (!empty($pageStart)): ?>
               <?= $tr('common.article.pages_short', ['from' => (int) $pageStart, 'to' => (int) $pageEnd]) ?>
             <?php endif; ?>
@@ -476,7 +530,7 @@ $articlePayload = [
     <?php $view->include('article-reader', [
         'articleId' => (int) $articleId,
         'title'     => (string) ($article->title ?? ''),
-        'content'   => $content,
+        'content'   => '',
     ]); ?>
   <?php endif; ?>
 
@@ -548,8 +602,8 @@ $articlePayload = [
           $cId       = (int) ($comment['id'] ?? 0);
           $cLikes    = (int) ($comment['likes'] ?? 0);
           $cLiked    = (bool) ($comment['liked'] ?? false);
-          // Автор — нужен comments.js, чтобы «Удалить» в меню «три точки»
-          // показывало только автору (само меню видно всем: там есть «Пожаловаться»)
+          // Автор — нужен comments.js, чтобы меню «три точки» с единственным
+          // пунктом «Удалить» показывалось только автору (жалоб в UI нет, B-10)
           $cAuthorId = (int) ($comment['userId'] ?? 0);
         ?>
         <div class="comment-card" data-page="1"
@@ -575,7 +629,7 @@ $articlePayload = [
                 </div>
 
                 <!-- Лайк уходит вниз (рядом с Reply); здесь — «три точки»:
-                     удаление (только автор) + «Пожаловаться» (всем) -->
+                     только удаление автором. Жалоб в UI нет (B-10). -->
                 <?php $view->include('comment-menu', ['variant' => 'comment']); ?>
               </div>
 
@@ -603,7 +657,7 @@ $articlePayload = [
               <button type="button" class="comment-card__more" data-replies-toggle hidden></button>
 
               <form class="comment-reply-form" data-reply-form hidden>
-                <input type="text" class="comment-reply-form__input" placeholder="<?= $tr('common.comments.reply_placeholder') ?>" maxlength="500" autocomplete="off">
+                <input type="text" class="comment-reply-form__input" placeholder="<?= $tr('common.comments.reply_placeholder') ?>" maxlength="2000" autocomplete="off">
                 <button type="submit" class="comment-reply-form__submit" disabled aria-label="<?= $tr('common.comments.reply_send') ?>">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <path d="M5 12.5L9.5 17L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -635,8 +689,8 @@ $articlePayload = [
               <div class="comment-card__text" data-c-text></div>
             </div>
 
-            <!-- Меню «три точки»: удаление (только автор) + «Пожаловаться»
-                 (всем). Видимость пунктов гонит comments.js -->
+            <!-- Меню «три точки»: только удаление автором. Жалоб в UI нет
+                 (B-10); видимость пунктов гонит comments.js. -->
             <?php $view->include('comment-menu', ['variant' => 'comment']); ?>
           </div>
 
@@ -664,7 +718,7 @@ $articlePayload = [
           <button type="button" class="comment-card__more" data-replies-toggle hidden></button>
 
           <form class="comment-reply-form" data-reply-form hidden>
-            <input type="text" class="comment-reply-form__input" placeholder="<?= $tr('common.comments.reply_placeholder') ?>" maxlength="500" autocomplete="off">
+            <input type="text" class="comment-reply-form__input" placeholder="<?= $tr('common.comments.reply_placeholder') ?>" maxlength="2000" autocomplete="off">
             <button type="submit" class="comment-reply-form__submit" disabled aria-label="<?= $tr('common.comments.reply_send') ?>">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <path d="M5 12.5L9.5 17L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -696,8 +750,8 @@ $articlePayload = [
             <div class="comment-reply__author"></div>
             <div class="comment-reply__text"></div>
           </div>
-          <!-- Меню ответа «три точки»: удаление (только автор) + «Пожаловаться»
-               (всем). Видимость пунктов гонит comments.js -->
+          <!-- Меню ответа «три точки»: только удаление автором. Жалоб в UI
+               нет (B-10); видимость пунктов гонит comments.js. -->
           <?php $view->include('comment-menu', ['variant' => 'reply']); ?>
         </div>
         <!-- Под текстом: сердечко + Reply слева, дата справа (под «тремя точками») -->
@@ -758,35 +812,7 @@ $articlePayload = [
 <?php $view->endBlock('content'); ?>
 
 <?php $view->startBlock('scripts'); ?>
-  <!-- Метаданные статьи для полной формы редактирования:
-       /articles/create?id={id}#step-1|#step-2. article-form.js находит блок
-       через fetch этой страницы и префиллит поля; текст/отрывок — отдельно
-       из GET /api/articles/{id}/content. -->
-  <script type="application/json" data-article-payload><?= json_encode(
-      $articlePayload,
-      JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
-  ) ?></script>
-  <!-- details-menu.js — меню «три точки» в шапке: открытие/закрытие +
-       удаление статьи (DELETE /api/articles/{id}, контракт — в partial) -->
-  <script src="/assets/js/details-menu.js"></script>
-  <!-- article-reader.js — модальный оверлей чтения standalone-статьи:
-       открывает статью по кнопке и подгружает текст из GET /api/articles/{id}/content. -->
-  <?php
-  $articleReaderJsFile = dirname(__DIR__, 4) . '/public/assets/js/article-reader.js';
-  $articleReaderJsUrl  = $view->asset('js/article-reader.js');
-  $articleReaderJsUrl .= (str_contains($articleReaderJsUrl, '?') ? '&' : '?')
-      . 'v=' . (@filemtime($articleReaderJsFile) ?: '1');
-  ?>
-  <script src="<?= $view->e($articleReaderJsUrl) ?>"></script>
-  <script src="/assets/js/publication-roles.js"></script>
-  <!-- article-publish.js — окно выбора прав при публикации статьи
-       (кнопка publish-bar у черновика, data-article-publish-open) -->
-  <script src="/assets/js/article-publish.js"></script>
-  <!-- roles-module.js — модуль «назначение ролей» (управляет окном
-       публикации: window.LoreRoles; подключается после article-publish.js) -->
-  <script src="/assets/js/roles-module.js" defer></script>
-  <!-- comments.js — общая структура комментариев (карточка, ответы, кнопки
-       Show more/less); book.js подключается после неё -->
-  <script src="/assets/js/comments.js"></script>
-  <script src="/assets/js/book.js"></script>
+  <!-- Вся клиентская логика страницы статьи (меню, читалка, роли,
+       публикация, комментарии) — в pages/article-details.js. -->
+  <script type="module" src="<?= $view->asset('js/pages/article-details.js') ?>"></script>
 <?php $view->endBlock('scripts'); ?>
