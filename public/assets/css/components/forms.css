@@ -154,6 +154,7 @@ textarea.form-field__input {
   padding: 12px 20px;
   height: 54px;
   box-shadow: var(--shadow-card);
+  cursor: text;
 }
 
 .input__icon {

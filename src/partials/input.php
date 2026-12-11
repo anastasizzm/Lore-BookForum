@@ -13,8 +13,9 @@ $name        = $name        ?? 'input';
 $placeholder = $placeholder ?? '';
 $value       = $value       ?? '';
 $isSearch    = $type === 'search';
+$tag         = $isSearch ? 'label' : 'div';
 ?>
-<div class="input<?= $isSearch ? ' input--search' : '' ?>">
+<<?= $tag ?> class="input<?= $isSearch ? ' input--search' : '' ?>">
   <?php if ($isSearch): ?>
     <span class="input__icon">
       <svg width="20" height="21" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -29,4 +30,4 @@ $isSearch    = $type === 'search';
     placeholder="<?= $view->e($placeholder) ?>"
     value="<?= $view->e($value) ?>"
     class="input__field">
-</div>
+</<?= $tag ?>>
