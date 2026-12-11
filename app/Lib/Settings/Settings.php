@@ -12,6 +12,7 @@ final readonly class Settings
     public MailSettings $mail;
     public StorageSettings $storage;
     public RateLimitSettings $rateLimit;
+    public LogSettings $log;
 
     public bool $debug;
     public array $middleware;
@@ -31,6 +32,7 @@ final readonly class Settings
         $this->mail = MailSettings::fromData($data);
         $this->storage = StorageSettings::fromData($data);
         $this->rateLimit = RateLimitSettings::fromData($data);
+        $this->log = LogSettings::fromData($data);
         
         $this->debug      = $data['debug'] ?? false;
         $this->defaultRoleId = $data['defaultRoleId'] ?? 0;

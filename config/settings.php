@@ -11,7 +11,16 @@ return [
 
     'defaultRoleId'  => 0,
 
+    'logging' => [
+        'path' => $baseDir . '/storage/logs',
+        'level' => $_ENV['LOG_LEVEL'] ?? 'info',
+        'log_requests' => filter_var($_ENV['LOG_REQUESTS'] ?? true, FILTER_VALIDATE_BOOL),
+        'log_request_body' => filter_var($_ENV['LOG_REQUEST_BODY'] ?? false, FILTER_VALIDATE_BOOL),
+        'retention_days' => (int) ($_ENV['LOG_RETENTION_DAYS'] ?? 14),
+    ],
+
     'middleware' => [
+        App\Middleware\RequestLoggerMiddleware::class,
         App\Middleware\RateLimitMiddleware::class,
         App\Middleware\ExceptionMiddleware::class,
         App\Middleware\LocaleMiddleware::class,

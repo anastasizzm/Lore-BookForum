@@ -17,6 +17,7 @@ final class Constants
 
     public const LANG_HEADER = 'accept-language';
     public const CSRF_HEADER = 'x-csrf-token';
+    public const REQUEST_ID_HEADER = 'x-request-id';
 
     public const CSRF_FIELD = '_token';
     
@@ -27,6 +28,7 @@ final class Constants
     public const VERIFIED_ATTR = 'is_verified';
     public const LANG_ATTR = 'lang';
     public const CSRF_ATTR = 'csrf';
+    public const REQUEST_ID_ATTR = 'request_id';
 
     public const PROTECTED_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 }

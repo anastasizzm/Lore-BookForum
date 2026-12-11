@@ -4,6 +4,7 @@
 /storage/uploads/*
 !/storage/uploads/.gitkeep
 /storage/logs/*
+!/storage/logs/.gitkeep
 
 *.log
 php_errors.log

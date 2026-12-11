@@ -398,6 +398,32 @@ curl -I https://your-device.your-tailnet.ts.net
 
 Если URL не открывается с мобильного интернета или Beltelecom, Tailscale Funnel блокируется на этом провайдере. В таком случае нужен Cloudflare named tunnel с доменом или VPS с reverse tunnel.
 
+### Логи
+
+Приложение пишет JSON-логи в `storage/logs`:
+
+```text
+storage/logs/app-YYYY-MM-DD.log     # запросы, info/debug
+storage/logs/error-YYYY-MM-DD.log   # warning, error, exceptions
+```
+
+Настройки в `.env`:
+
+```env
+LOG_LEVEL=info
+LOG_REQUESTS=true
+LOG_REQUEST_BODY=false
+LOG_RETENTION_DAYS=14
+```
+
+Каждый запрос получает `X-Request-ID`; этот же ID пишется в лог. Пароли, токены, cookie, CSRF-токены и ключи автоматически заменяются на `[REDACTED]`. Полный stack trace исключения пишется только в `error-*.log`, клиенту возвращается общее `Internal Server Error`.
+
+В production `storage/logs` примонтирован в PHP-контейнер, поэтому логи сохраняются на хосте. Если контейнер не может писать в каталог, проверьте права:
+
+```bash
+sudo setfacl -m u:82:rwx -m d:u:82:rwx storage/logs
+```
+
 ### 4. MinIO
 
 - S3 API доступен только внутри Docker-сети: `http://minio:9000`.

@@ -124,6 +124,8 @@ services:
       REDIS_HOST: redis
       STORAGE_DRIVER: s3
       S3_ENDPOINT: http://minio:9000
+    volumes:
+      - ../../storage/logs:/var/www/html/storage/logs
 
   nginx:
     build:

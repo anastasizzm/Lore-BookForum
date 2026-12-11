@@ -8,6 +8,7 @@ use App\Http\RouteUrlGenerator;
 use App\Lib\Settings\Settings;
 use App\Lib\Settings\I18nSettings;
 use App\Lib\Settings\JwtSettings;
+use App\Lib\Settings\LogSettings;
 use App\Lib\Settings\MailSettings;
 use App\Lib\Settings\RateLimitSettings;
 use App\Lib\Settings\RedisSettings;
@@ -20,6 +21,8 @@ use App\Lib\Container;
 use App\Lib\Jwt;
 use App\Lib\I18n\Translator;
 use App\Lib\Auth\PolicyRegistry;
+use App\Lib\Logging\FileLogger;
+use App\Lib\Logging\Logger;
 
 use App\Cache\User\UserContextCache;
 use App\Cache\User\RedisUserContextCache;
@@ -77,6 +80,7 @@ $container->instance(MailSettings::class, $settings->mail);
 $container->instance(RedisSettings::class, $settings->redis);
 $container->instance(StorageSettings::class, $settings->storage);
 $container->instance(RateLimitSettings::class, $settings->rateLimit);
+$container->instance(LogSettings::class, $settings->log);
 $container->instance(ViewsSettings::class, $settings->views);
 $container->instance(Settings::class, $settings);
 
@@ -98,6 +102,7 @@ $container->instance(Translator::class, new Translator(
 
 //Services
 $container->instance(CookieService::class, new CookieService(secureByDefault: false));
+$container->singleton(Logger::class, fn(Container $c) => new FileLogger($settings->log));
 $container->instance(FileStorage::class, $settings->storage->isS3()
     ? new S3FileStorage($settings->storage->s3)
     : new LocalFileStorage($settings->storage));

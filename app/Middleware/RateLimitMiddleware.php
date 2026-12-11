@@ -15,6 +15,9 @@ use App\Http\Response;
 use App\Http\UrlGenerator;
 use App\Lib\Data\RedisClient;
 use App\Lib\I18n\Translator;
+use App\Lib\Logging\LogLevel;
+use App\Lib\Logging\Logger;
+use App\Lib\Logging\RequestContext;
 use App\Lib\Settings\RateLimitSettings;
 use App\Lib\View;
 use App\Models\Errors\Error;
@@ -26,6 +29,7 @@ final class RateLimitMiddleware implements Middleware
         private readonly RedisClient $redis,
         private readonly Translator $translator,
         private readonly UrlGenerator $url,
+        private readonly Logger $logger,
     ) {}
 
     public function handle(HttpContext $ctx, callable $next): Response
@@ -46,7 +50,11 @@ final class RateLimitMiddleware implements Middleware
             $status = $limiter->limitSilently($this->identifier($ctx));
         } catch (Throwable $e) {
             // A rate limiter outage must not take the whole application down.
-            error_log('[rate-limit] ' . $e::class . ': ' . $e->getMessage());
+            $this->logger->exception($e, LogLevel::ERROR, [
+                'request' => RequestContext::from($ctx),
+                'component' => 'rate-limiter',
+            ]);
+
             return $next($ctx);
         }
 
