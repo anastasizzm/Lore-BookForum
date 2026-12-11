@@ -150,16 +150,21 @@ Lore-BookForum/
 │       └── migrate.sh                # Скрипт миграций
 │
 ├── docker/                           # Docker-конфиги
-│   ├── php/
-│   │   └── Dockerfile
-│   └── nginx/
-│       └── lore-bookforum.conf
+│   ├── dev/                          # локальная разработка
+│   │   ├── docker-compose.yml
+│   │   ├── minio/init.sh
+│   │   ├── nginx/
+│   │   └── php/
+│   └── prod/                         # production / Tailscale Funnel
+│       ├── docker-compose.yml
+│       ├── minio/init.sh
+│       ├── nginx/
+│       └── php/
 │
 ├── .env.example                      # Шаблон переменных окружения
 ├── .gitignore
 ├── composer.json
 ├── composer.lock
-├── docker-compose.yml
 ├── README.md                         # Этот файл
 └── TESTING.md                        # Чек-лист проверки
 ```
@@ -205,10 +210,14 @@ POSTGRES_APP_USER="app"
 POSTGRES_APP_PASSWORD="app_secret"
 
 # === App ===
+APP_ENV=development
+APP_DEBUG=1
+APP_PORT=8080
+APP_URL='http://localhost:8080'
 APP_DATABASE_URL="postgres://app:app_secret@db:5433/lore"
 
 # === JWT ===
-JWT_SECRET="change-me-in-production-please"
+JWT_SECRET="change-me-in-production-please-use-at-least-32-bytes"
 
 # === First-start admin ===
 ADMIN_USERNAME="admin"
@@ -221,16 +230,40 @@ MAIL_PORT=""
 MAIL_USERNAME=""
 MAIL_PASSWORD=""
 MAIL_ENCRYPTION="tls"
+MAIL_TIMEOUT=20
 MAIL_FROM="noreply@lore.local"
 MAIL_FROM_NAME="LoreBook"
+
+# === Storage (local | s3) ===
+STORAGE_DRIVER=local
+STORAGE_USE_X_ACCEL=true
+
+# === S3 / MinIO ===
+S3_ENDPOINT=http://minio:9000
+S3_REGION=us-east-1
+S3_BUCKET="lore-files"
+S3_ACCESS_KEY="minio application access key"
+S3_SECRET_KEY="minio application secret key"
+S3_USE_PATH_STYLE=true
+S3_PREFIX=""
+
+MINIO_ROOT_USER="minio root user"
+MINIO_ROOT_PASSWORD="minio root password"
+MINIO_API_PORT=9000
+MINIO_CONSOLE_PORT=9001
+
+# === Rate limiting ===
+RATE_LIMIT_ENABLED=true
+RATE_LIMIT_DEFAULT=120
+RATE_LIMIT_WINDOW=60
 ```
 
-> ⚠️ **Важно:** значения `POSTGRES_*` применяются **только при первом запуске** — на чистой БД. После создания volume менять их бессмысленно, нужно снести volume (`docker compose down -v`).
+> ⚠️ **Важно:** значения `POSTGRES_*` применяются **только при первом запуске** — на чистой БД. После создания volume менять их бессмысленно, нужно снести volume (`docker compose --env-file .env -f docker/dev/docker-compose.yml down -v`).
 
 #### 3. Запустить Docker
 
 ```bash
-docker compose up -d
+docker compose --env-file .env -f docker/dev/docker-compose.yml up -d
 ```
 
 Подождать 15–30 секунд.
@@ -238,22 +271,25 @@ docker compose up -d
 Проверить статус:
 
 ```bash
-docker compose ps
+docker compose --env-file .env -f docker/dev/docker-compose.yml ps
 ```
 
 **Ожидаемо:**
 
 | Сервис | Статус |
 |---|---|
-| `lore-bookforum-db-1` | `Up (healthy)` |
-| `lore-bookforum-nginx-1` | `Up` |
-| `lore-bookforum-php-1` | `Up` |
-| `lore-bookforum-migrate-1` | `Exited (0)` |
+| `dev-db-1` | `Up (healthy)` |
+| `dev-redis-1` | `Up (healthy)` |
+| `dev-minio-1` | `Up (healthy)` |
+| `dev-minio-init-1` | `Exited (0)` |
+| `dev-nginx-1` | `Up` |
+| `dev-php-1` | `Up` |
+| `dev-migrate-1` | `Exited (0)` |
 
 #### 4. Установить Composer-зависимости
 
 ```bash
-docker compose run --rm php composer install
+docker compose --env-file .env -f docker/dev/docker-compose.yml run --rm php composer install
 ```
 
 В папке проекта появится `vendor/`.
@@ -275,6 +311,115 @@ http://localhost:8080
 
 ---
 
+## 🌐 Production и Tailscale Funnel
+
+Production-конфигурация использует отдельные образы: PHP-FPM без bind-mount исходников, nginx со статикой из `public/`, PostgreSQL, Redis и приватный S3-совместимый MinIO.
+
+### 1. Подготовить `.env`
+
+Для production в `.env` обязательно:
+
+```env
+APP_ENV=production
+APP_DEBUG=0
+APP_URL='https://<your-tailscale-funnel-host>'
+STORAGE_DRIVER=s3
+S3_ENDPOINT=http://minio:9000
+S3_BUCKET="lore-files"
+S3_ACCESS_KEY="minio application access key"
+S3_SECRET_KEY="minio application secret key"
+MINIO_ROOT_USER="minio root user"
+MINIO_ROOT_PASSWORD="minio root password"
+MINIO_IMAGE=pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+```
+
+`APP_URL` должен совпадать с публичным адресом туннеля: он используется в письмах и абсолютных ссылках.
+
+### 2. Запустить production
+
+```bash
+docker compose --env-file .env -f docker/prod/docker-compose.yml up -d --build
+```
+
+Миграции (`storage/db/schema.sql`, `storage/db/migrations`, `init.sql`) применяются сервисом `migrate` до старта PHP. MinIO bucket и прикладной пользователь создаются сервисом `minio-init`.
+
+Приложение будет доступно на `http://localhost:${APP_PORT:-8080}`.
+
+### 3. Tailscale Funnel
+
+Production Compose публикует nginx только на loopback-интерфейсе:
+
+```text
+127.0.0.1:${APP_PORT:-8080}
+```
+
+Это значит, что приложение доступно локально и через туннель, но не напрямую из локальной сети.
+
+Установите Tailscale на Windows-хост, войдите в аккаунт и проверьте, что нода онлайн:
+
+```powershell
+tailscale status
+```
+
+Запустите Funnel на локальный порт приложения:
+
+```powershell
+tailscale funnel --bg 8080
+tailscale funnel status
+```
+
+Funnel напечатает публичный URL вида:
+
+```text
+https://your-device.your-tailnet.ts.net
+```
+
+Обновите `.env`:
+
+```env
+APP_URL='https://your-device.your-tailnet.ts.net'
+```
+
+и пересоздайте PHP:
+
+```bash
+docker compose --env-file .env -f docker/prod/docker-compose.yml up -d --force-recreate php
+```
+
+`--bg` сохраняет Funnel после закрытия терминала и перезагрузки. Проверить конфигурацию можно через `tailscale funnel status`.
+
+Nginx получает реальный IP из `X-Forwarded-For`, который выставляет Tailscale Funnel, поэтому rate limiter видит IP клиента, а не адрес Docker-шлюза.
+
+Проверка Funnel с внешней сети:
+
+```bash
+curl -I https://your-device.your-tailnet.ts.net
+```
+
+Если URL не открывается с мобильного интернета или Beltelecom, Tailscale Funnel блокируется на этом провайдере. В таком случае нужен Cloudflare named tunnel с доменом или VPS с reverse tunnel.
+
+### 4. MinIO
+
+- S3 API доступен только внутри Docker-сети: `http://minio:9000`.
+- Консоль MinIO: `http://127.0.0.1:${MINIO_CONSOLE_PORT:-9001}`.
+- Bucket приватный; файлы отдаются через PHP только после проверки прав.
+
+Официальные community-образы MinIO были удалены из Docker Hub/Quay в 2026 году, поэтому используется совместимый S3-сервер `pgsty/silo`, который содержит тот же сервер и `mc`.
+
+### 5. Проверка rate limiter
+
+```bash
+for i in $(seq 1 8); do
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:8080/auth/login \
+    -H "Content-Type: application/x-www-form-urlencoded" \
+    --data "login=admin&password=wrong";
+done
+```
+
+После 5 запросов должен появиться `429`, а в ответе — `Retry-After` и `X-RateLimit-*`.
+
+---
+
 ## 🔄 Обновление проекта
 
 Когда бэк запушил новую версию в `develop`:
@@ -287,13 +432,13 @@ git pull origin develop
 Если менялся `composer.json`:
 
 ```bash
-docker compose run --rm php composer install
+docker compose --env-file .env -f docker/dev/docker-compose.yml run --rm php composer install
 ```
 
 Затем:
 
 ```bash
-docker compose up -d
+docker compose --env-file .env -f docker/dev/docker-compose.yml up -d
 ```
 
 **Сервер перезапускать не нужно** — изменения в PHP-файлах подхватываются автоматически. Обнови страницу в браузере (F5).
@@ -385,58 +530,58 @@ docker compose up -d
 
 ```bash
 # Запустить
-docker compose up -d
+docker compose --env-file .env -f docker/dev/docker-compose.yml up -d
 
 # Остановить
-docker compose stop
+docker compose --env-file .env -f docker/dev/docker-compose.yml stop
 
 # Перезапустить
-docker compose restart
+docker compose --env-file .env -f docker/dev/docker-compose.yml restart
 
 # Полностью снести (с данными)
-docker compose down -v
+docker compose --env-file .env -f docker/dev/docker-compose.yml down -v
 
 # Собрать образы заново
-docker compose build --no-cache
+docker compose --env-file .env -f docker/dev/docker-compose.yml build --no-cache
 ```
 
 ### Логи и диагностика
 
 ```bash
 # Логи конкретного сервиса
-docker compose logs php --tail 50
-docker compose logs nginx --tail 30
-docker compose logs db --tail 30
-docker compose logs migrate
+docker compose --env-file .env -f docker/dev/docker-compose.yml logs php --tail 50
+docker compose --env-file .env -f docker/dev/docker-compose.yml logs nginx --tail 30
+docker compose --env-file .env -f docker/dev/docker-compose.yml logs db --tail 30
+docker compose --env-file .env -f docker/dev/docker-compose.yml logs migrate
 
 # Поток логов в реальном времени
-docker compose logs -f php
+docker compose --env-file .env -f docker/dev/docker-compose.yml logs -f php
 ```
 
 ### Внутри контейнера
 
 ```bash
 # Зайти в PHP-контейнер
-docker compose exec php bash
+docker compose --env-file .env -f docker/dev/docker-compose.yml exec php bash
 
 # Зайти в БД через psql
-docker compose exec db psql -U postgres -d lore
+docker compose --env-file .env -f docker/dev/docker-compose.yml exec db psql -U postgres -d lore
 
 # Список таблиц
-docker compose exec db psql -U postgres -d lore -c "\dt"
+docker compose --env-file .env -f docker/dev/docker-compose.yml exec db psql -U postgres -d lore -c "\dt"
 
 # Проверить структуру users
-docker compose exec db psql -U postgres -d lore -c "\d users"
+docker compose --env-file .env -f docker/dev/docker-compose.yml exec db psql -U postgres -d lore -c "\d users"
 ```
 
 ### Composer
 
 ```bash
 # Установить зависимости
-docker compose run --rm php composer install
+docker compose --env-file .env -f docker/dev/docker-compose.yml run --rm php composer install
 
 # Обновить зависимости
-docker compose run --rm php composer update
+docker compose --env-file .env -f docker/dev/docker-compose.yml run --rm php composer update
 ```
 
 ---

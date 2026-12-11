@@ -2,3 +2,16 @@
 .vscode
 .idea
 vendor/
+
+# Never bake secrets into images
+.env
+.env.*
+!.env.example
+
+# Local runtime data
+storage/uploads/*
+storage/logs/*
+*.log
+
+# Development-only Docker configuration
+docker/dev

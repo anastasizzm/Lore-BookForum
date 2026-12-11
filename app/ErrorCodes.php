@@ -13,6 +13,7 @@ final class ErrorCodes
     public const TOKEN_FAIL = 'jwt_fail';
     public const OP_FAIL = 'op_fail';
     public const PATH_FAIL = 'path_fail';
+    public const RATE_LIMITED = 'rate_limited';
 
     public const INVALID_REQUIREMENT = 'invalid_requirement';
     

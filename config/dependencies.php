@@ -9,6 +9,7 @@ use App\Lib\Settings\Settings;
 use App\Lib\Settings\I18nSettings;
 use App\Lib\Settings\JwtSettings;
 use App\Lib\Settings\MailSettings;
+use App\Lib\Settings\RateLimitSettings;
 use App\Lib\Settings\RedisSettings;
 use App\Lib\Settings\StorageSettings;
 use App\Lib\Settings\ViewsSettings;
@@ -48,6 +49,7 @@ use App\Services\Mail\SmtpMailer;
 
 use App\Storage\FileStorage;
 use App\Storage\LocalFileStorage;
+use App\Storage\S3FileStorage;
 
 use App\Repositories\Users\UsersRepository;
 use App\Repositories\Users\ProfilesRepository;
@@ -74,6 +76,7 @@ $container->instance(JwtSettings::class, $settings->jwt);
 $container->instance(MailSettings::class, $settings->mail);
 $container->instance(RedisSettings::class, $settings->redis);
 $container->instance(StorageSettings::class, $settings->storage);
+$container->instance(RateLimitSettings::class, $settings->rateLimit);
 $container->instance(ViewsSettings::class, $settings->views);
 $container->instance(Settings::class, $settings);
 
@@ -95,7 +98,9 @@ $container->instance(Translator::class, new Translator(
 
 //Services
 $container->instance(CookieService::class, new CookieService(secureByDefault: false));
-$container->instance(FileStorage::class, new LocalFileStorage($settings->storage));
+$container->instance(FileStorage::class, $settings->storage->isS3()
+    ? new S3FileStorage($settings->storage->s3)
+    : new LocalFileStorage($settings->storage));
 $container->singleton(AuthorizationService::class, fn(Container $c) => new AuthorizationService($c->get(PolicyRegistry::class), $c));
 $container->singleton(UnitOfWork::class, fn(Container $c) => new DatabaseUnitOfWork($c->get(Database::class)));
 $container->singleton(Mailer::class, fn(Container $c) => new SmtpMailer($settings));

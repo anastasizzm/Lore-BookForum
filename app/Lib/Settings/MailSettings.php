@@ -21,6 +21,7 @@ final readonly class MailSettings
         public string $username,
         public string $password,
         public string $encryption,
+        public int $timeout,
         public MailOwner $from
     ){}
 
@@ -32,7 +33,8 @@ final readonly class MailSettings
             port: (int)($mail['port'] ?? 587),
             username: $mail['username'] ?? '',
             password: $mail['password'] ?? '',
-            encryption: $mail['encryption'] ?? 'tls',
+            encryption: strtolower((string) ($mail['encryption'] ?? 'tls')),
+            timeout: (int) ($mail['timeout'] ?? 20),
             from: new MailOwner(
                 address: $mail['from']['address'] ?? 'noreply@localhost',
                 name: $mail['from']['name'] ?? 'MyApp'

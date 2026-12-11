@@ -29,7 +29,7 @@ final class LocalFileStorage implements FileStorage
         string $extension,
         string $mimeType,
     ): StoredFile {
-        $relative = $this->buildPath($uuid, $extension);
+        $relative = ObjectKey::build($uuid, $extension);
         $absolute = $this->absolutePath($relative);
         $dir = dirname($absolute); 
 
@@ -69,23 +69,48 @@ final class LocalFileStorage implements FileStorage
         return is_file($this->settings->path . '/' . $path);
     }
 
-    public function absolutePath(string $path): string
+    public function readChunks(string $path, int $offset = 0, ?int $length = null): iterable
     {
-        return $this->settings->path . '/' . $path;
-    }
+        $handle = fopen($this->absolutePath($path), 'rb');
 
-    private function buildPath(string $uuid, string $extension): string
-    {
-        $clean = str_replace('-', '', $uuid);
-
-        if (strlen($clean) < 4) {
-            throw new RuntimeException("Invalid UUID: $uuid");
+        if ($handle === false) {
+            throw new RuntimeException("Cannot open file: {$path}");
         }
 
-        $first  = substr($clean, 0, 2);
-        $second = substr($clean, 2, 2);
+        try {
+            if ($offset > 0) {
+                fseek($handle, $offset);
+            }
 
-        return "$first/$second/$uuid.$extension";
+            $remaining = $length;
+
+            while (!feof($handle)) {
+                $chunkSize = $remaining === null ? 8192 : min(8192, $remaining);
+
+                if ($chunkSize <= 0) {
+                    break;
+                }
+
+                $chunk = fread($handle, $chunkSize);
+
+                if ($chunk === false || $chunk === '') {
+                    break;
+                }
+
+                if ($remaining !== null) {
+                    $remaining -= strlen($chunk);
+                }
+
+                yield $chunk;
+            }
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    private function absolutePath(string $path): string
+    {
+        return $this->settings->path . '/' . $path;
     }
 
     private function cleanupEmptyDirs(string $dir): void
