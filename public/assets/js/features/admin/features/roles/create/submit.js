@@ -8,6 +8,7 @@ import { searchState } from '../../../core/search.js';
 import { notify } from '../../../core/ui.js';
 import { colorForApi, currentLang } from '../../../core/utils.js';
 import { refreshAllRoles } from '../../all-roles/page.js';
+import { allRolesApi } from '../../all-roles/api.js';
 import { rolesApi } from '../api.js';
 import { ROLE_COLORS } from '../constants.js';
 import { closeRoleNew, resetRoleNewErrors, roleNew, roleNewChoice, setRoleNewBusy, setRoleNewError, showRoleNewErrors } from './modal.js';
@@ -127,6 +128,39 @@ export function finishNewRole(item, body, result) {
   });
 }
 
+function submitRoleEdit(body, rows) {
+  var id = Number(roleNew.editingId);
+  if (!Number.isFinite(id)) {
+    setRoleNewError(tx('errors.common.server_error', 'Server error. Please try again later.'));
+    setRoleNewBusy(false);
+    return;
+  }
+
+  allRolesApi.update(id, body).then(function (result) {
+    if (result.mode === 'forbidden') {
+      notify(tx('js.no_rights', 'You do not have permission to do this'), 'error');
+      return;
+    }
+    if (result.mode === 'error') {
+      showRoleNewErrors(result, rows);
+      return;
+    }
+
+    closeRoleNew();
+    notify(tx('admin.role_edited', 'Role updated'), 'success');
+    refreshAllRoles();
+    // Обновить и страницу системных ролей, если её данные уже загружены.
+    rolesApi.list().then(function (items) {
+      if (items) roleState.items = items;
+    });
+  }).catch(function (err) {
+    console.warn('[admin] role update failed', err);
+    setRoleNewError(tx('errors.common.network_error', 'Network error. Check your connection and try again'));
+  }).then(function () {
+    if (roleNew.modal) setRoleNewBusy(false);
+  });
+}
+
 export function submitRoleNew() {
   if (roleNew.submitting) return;
 
@@ -144,6 +178,11 @@ export function submitRoleNew() {
   resetRoleNewErrors();
   setRoleNewBusy(true);
   var body = buildRoleCreateBody(rows);
+
+  if (roleNew.mode === 'edit') {
+    submitRoleEdit(body, rows);
+    return;
+  }
 
   rolesApi.createName(body).then(function (result) {
     if (result.mode === 'forbidden') { notify(tx('js.no_rights', 'You do not have permission to do this'), 'error'); return null; }

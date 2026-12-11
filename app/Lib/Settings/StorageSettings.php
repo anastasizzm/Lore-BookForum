@@ -11,19 +11,29 @@ final readonly class StorageSettings
     private const string DATA_KEY = 'storage';
 
     public function __construct(
+        public string $driver,
         public string $path,
         public string $internalUrlPrefix,
         public bool $useXAccel,
+        public S3Settings $s3,
         private array $fileCategories,
     ){}
 
     public static function fromData(array $data) : self
     {
         $storage = $data[self::DATA_KEY] ?? [];
+        $driver  = (string) ($storage['driver'] ?? 'local');
+
+        if (!in_array($driver, ['local', 's3'], true)) {
+            throw new RuntimeException("Unsupported storage driver '$driver'");
+        }
+
         return new self(
+            driver: $driver,
             path: $storage['path'] ?? throw new RuntimeException('No uploads path provided'),
             internalUrlPrefix: $storage['internal_url_prefix'] ?? '/internal-files',
-            useXAccel: $storage['use_x_accel'] ?? false,
+            useXAccel: $driver === 'local' && (bool) ($storage['use_x_accel'] ?? false),
+            s3: S3Settings::fromData($storage['s3'] ?? []),
             fileCategories: self::normalizeCategories($storage['categories'] ?? [])
         );
     }
@@ -42,6 +52,11 @@ final readonly class StorageSettings
     public function fileIsPublic(FileCategory $category): bool
     {
         return $this->fileConfig($category)['public'];
+    }
+
+    public function isS3(): bool
+    {
+        return $this->driver === 's3';
     }
 
     // ---------- internals ----------

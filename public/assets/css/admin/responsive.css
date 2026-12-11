@@ -1,130 +1,6 @@
-/* ============================================
-   RESPONSIVE — адаптация под мобильные экраны
-   ============================================ */
-@media (max-width: 520px) {
-  .admin-rolenew__footer { 
-    flex-direction: column-reverse; 
-  }
-  .admin-rolenew__footer .btn { 
-    width: 100%; 
-  }
-}
-
-@media (max-width: 480px) {
-  .admin-grid {
-    grid-template-columns: 1fr;
-    gap: var(--space-2);
-  }
-
-  .admin-toolbar {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .admin-toolbar__add:not(.admin-toolbar__add--icon) {
-    width: 100%;
-  }
-
-  /* Круглая кнопка не ломается и не растягивается на мобилках */
-  .admin-toolbar__add--icon {
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px !important;
-    max-width: 44px !important;
-    flex: 0 0 44px !important;
-  }
-
-  .admin-toolbar__search {
-    flex: 1 1 auto;
-    width: 100%;
-  }
-
-  .admin-toolbar__count {
-    margin-left: 0;
-  }
-
-  .admin-toolbar__filter {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .admin-toolbar__select {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .admin-table {
-    min-width: 560px;
-    font-size: var(--fs-small);
-  }
-
-  .admin-table th,
-  .admin-table td {
-    padding: var(--space-2);
-  }
-
-  .admin-table__clip {
-    max-width: 180px;
-  }
-
-  .admin-table[data-dict-table],
-  .admin-table[data-roles-table],
-  .admin-table[data-allroles-table] {
-    min-width: 0;
-  }
-
-  .admin-table[data-dict-table] .admin-dict__translations {
-    max-width: none;
-  }
-
-  .admin-table[data-dict-table] .admin-actions {
-    flex-wrap: wrap;
-  }
-
-  .admin-dict__lang-row {
-    grid-template-columns: minmax(36px, auto) minmax(0, 1fr) 44px;
-  }
-
-  .admin-dict__lang-remove {
-    width: 44px;
-    height: 44px;
-  }
-
-  .admin-actions {
-    flex-wrap: nowrap;
-  }
-
-  .admin-role__list {
-    grid-template-columns: 1fr;
-  }
-
-  .admin-role__actions {
-    flex-direction: column-reverse;
-    justify-content: stretch;
-  }
-
-  .admin-role__actions .btn {
-    width: 100%;
-  }
-
-  .admin-seg { 
-    width: 100%; 
-  }
-  .admin-seg label { 
-    flex: 1 1 0; 
-  }
-  .admin-seg span { 
-    flex: 1; 
-    justify-content: center; 
-  }
-}
-
 /* ============================================================
-   RESPONSIVE — roles / all-roles / users + их модалки
-   Брейкпоинты: ≥1280 (ПК), ≤1024 (планшет / маленький ноутбук),
-   ≤720 (телефон: таблицы превращаются в карточки), ≤520 (узкие телефоны).
-   Раскладку карточек задают data-col у ячеек (admin/main.js).
+   RESPONSIVE — адаптация админки под все брейкпоинты.
+   Порядок файла = порядок каскада: мобильные правила идут последними.
    ============================================================ */
 
 /* ---------- Большие экраны ---------- */
@@ -134,17 +10,40 @@
   .admin-table td { padding-top: var(--space-3); padding-bottom: var(--space-3); }
 }
 
-/* ---------- Ноутбуки / планшеты ---------- */
+/* ---------- Ноутбуки / планшеты: таблицы остаются таблицами ---------- */
 @media (max-width: 1024px) {
   .admin-table th,
   .admin-table td { padding-left: var(--space-2); padding-right: var(--space-2); }
   .admin-table__clip { max-width: 200px; }
   .admin-table { font-size: var(--fs-small); }
   .admin-table .btn { padding-left: var(--space-2); padding-right: var(--space-2); }
+  .admin-table td { overflow-wrap: anywhere; }
+  .admin-table td.admin-table__id,
+  .admin-table td.admin-table__drag { overflow-wrap: normal; }
+  .admin-actions { white-space: normal; flex-wrap: wrap; }
 }
 
-/* ---------- Телефоны: таблица → карточки ---------- */
-@media (max-width: 720px) {
+/* На планшете таблицу не обрезаем: при нехватке места появляется
+   горизонтальная прокрутка внутри .admin-table-wrap. */
+@media (min-width: 901px) and (max-width: 1024px) {
+  .admin-table-wrap {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .admin-table { min-width: 0; }
+  [data-roles-table],
+  [data-allroles-table],
+  [data-dict-table] { min-width: 640px; }
+  [data-articles-table],
+  [data-books-table],
+  [data-comments-table] { min-width: 760px; }
+  [data-users-table] { min-width: 860px; }
+  .admin-table__clip { max-width: clamp(90px, 18vw, 200px); }
+}
+
+/* ---------- Телефоны и небольшие планшеты: таблица → карточки ---------- */
+@media (max-width: 900px) {
   .admin-table-wrap {
     overflow: visible;
     background: none;
@@ -175,16 +74,31 @@
     gap: var(--space-1) var(--space-2);
     margin-bottom: var(--space-2);
     padding: var(--space-3);
+    min-width: 0;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-sm);
   }
 
-  .admin-table tbody tr + tr td { border-top: 0; }
+  /* В карточном режиме у ячеек нет внутренних линий таблицы.
+     Это важно для страницы ролей: скрытая строка empty делает первый
+     реальный tr «не первым» для селектора tr + tr td. */
+  .admin-table tbody tr td,
+  .admin-table tbody tr + td,
+  .admin-table tbody tr + tr td {
+    border-top: 0;
+    border-bottom: 0;
+  }
+
   .admin-table tbody tr:hover td { background: transparent; }
   .admin-table td { min-width: 0; padding: 0; }
-  .admin-table__clip { max-width: 100%; }
+  .admin-table__clip {
+    max-width: 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
 
   .admin-table tbody tr.admin-table__empty {
     display: block;
@@ -192,9 +106,16 @@
   }
   .admin-table__empty td { display: block; padding: var(--space-4) 0; }
 
-  .admin-actions { white-space: normal; }
+  .admin-actions {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+  .admin-actions .btn {
+    min-width: 0;
+    white-space: normal;
+  }
 
-  /* --- roles: ручка | id | название / права / удалить --- */
+  /* --- roles: ручка | id | название / права | удалить --- */
   [data-roles-table] tbody tr[data-role-row-id] {
     grid-template-columns: 36px auto minmax(0, 1fr) auto;
     grid-template-areas:
@@ -203,24 +124,44 @@
   }
   [data-roles-table] td[data-col="drag"]   { grid-area: drag; align-self: stretch; display: flex; align-items: center; }
   [data-roles-table] td[data-col="id"]     { grid-area: id; }
-  [data-roles-table] td[data-col="title"]  { grid-area: title; font-weight: var(--fw-medium); }
+  [data-roles-table] td[data-col="title"]  { grid-area: title; min-width: 0; font-weight: var(--fw-medium); overflow-wrap: anywhere; }
   [data-roles-table] td[data-col="perms"]  { grid-area: perms; margin-top: var(--space-1); }
   [data-roles-table] td[data-col="delete"] { grid-area: del; align-self: center; }
-  /* количество прав на телефоне не показываем — кнопка Permissions встаёт на его место */
   [data-roles-table] [data-role-syscount] { display: none; }
-  [data-roles-table] td[data-col="perms"] .admin-actions { justify-content: flex-start; }
+  [data-roles-table] td[data-col="perms"] .admin-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  [data-roles-table] .admin-role__title { min-width: 0; overflow-wrap: anywhere; }
 
-  /* --- all-roles: id | название / видимость | удалить --- */
+  /* Границы «границы lock» из roles-dnd.css в карточном режиме рисуем
+     на самой карточке, а не на каждой grid-ячейке (иначе получаются
+     горизонтальные линии под title/id/perms). */
+  [data-roles-table] tbody tr.is-lock-end td,
+  [data-roles-table] tbody tr.is-lock-start td {
+    border-top: 0;
+    border-bottom: 0;
+  }
+  [data-roles-table] tbody tr.is-lock-end {
+    border-bottom: 2px solid var(--color-border);
+  }
+  [data-roles-table] tbody tr.is-lock-start {
+    border-top: 2px solid var(--color-border);
+  }
+
+  /* --- all-roles: id | название / видимость | действия --- */
   [data-allroles-table] tbody tr[data-allroles-row-id] {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "id title delete"
-      "id vis delete";
+      "id title actions"
+      "id vis actions";
   }
-  [data-allroles-table] td[data-col="id"]     { grid-area: id; align-self: start; }
-  [data-allroles-table] td[data-col="title"]  { grid-area: title; font-weight: var(--fw-medium); }
-  [data-allroles-table] td[data-col="vis"]    { grid-area: vis; }
-  [data-allroles-table] td[data-col="delete"] { grid-area: delete; }
+  [data-allroles-table] td[data-col="id"]      { grid-area: id; align-self: start; }
+  [data-allroles-table] td[data-col="title"]   { grid-area: title; min-width: 0; font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+  [data-allroles-table] td[data-col="vis"]     { grid-area: vis; }
+  [data-allroles-table] td[data-col="actions"] { grid-area: actions; align-self: center; }
+  [data-allroles-table] td[data-col="actions"] .admin-actions { justify-content: flex-end; flex-wrap: nowrap; }
+  [data-allroles-table] .admin-role__title { min-width: 0; overflow-wrap: anywhere; }
 
   /* --- users: id | имя / почта | раскрыть; роли | статус; действия --- */
   [data-users-table] tbody tr[data-user-id] {
@@ -233,13 +174,25 @@
   }
   [data-users-table] td[data-col="id"]      { grid-area: id; align-self: start; }
   [data-users-table] td[data-col="name"]    { grid-area: name; font-weight: var(--fw-medium); overflow-wrap: anywhere; }
-  [data-users-table] td[data-col="email"]   { grid-area: email; color: var(--color-text-muted); }
+  [data-users-table] td[data-col="email"]   { grid-area: email; min-width: 0; color: var(--color-text-muted); }
+  [data-users-table] td[data-col="email"] .admin-table__clip {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
   [data-users-table] td[data-col="role"]    { grid-area: role; display: flex; flex-wrap: wrap; gap: var(--space-1); }
   [data-users-table] td[data-col="status"]  { grid-area: status; justify-self: end; }
   [data-users-table] td[data-col="actions"] { grid-area: actions; margin-top: var(--space-1); }
   [data-users-table] td[data-col="expand"]  { grid-area: expand; width: auto; align-self: start; }
-  [data-users-table] .admin-actions { width: 100%; }
-  [data-users-table] .admin-actions .btn { flex: 1 1 0; justify-content: center; text-align: center; }
+  [data-users-table] .admin-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  [data-users-table] .admin-actions .btn {
+    flex: 1 1 130px;
+    justify-content: center;
+    text-align: center;
+  }
 
   /* вложенный список ролей — карточка под строкой пользователя */
   .admin-table tbody tr.admin-user-roles {
@@ -252,38 +205,198 @@
   .admin-table tbody tr.admin-user-roles td { display: block; }
 
   .admin-users__more .btn { width: 100%; }
+
+  /* ---------- Универсальные карточки для остальных списков ----------
+     Dictionary / Articles / Books / Comments не имеют собственной
+     grid-раскладки, поэтому показываем их стопкой с подписями из data-label. */
+  [data-dict-table] tbody tr[data-dict-row-id],
+  [data-articles-table] tbody tr[data-article-id],
+  [data-books-table] tbody tr[data-book-id],
+  [data-comments-table] tbody tr[data-comment-id] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  /* Справочники: больше воздуха между смысловыми блоками ID / Переводы / Действия */
+  [data-dict-table] tbody tr[data-dict-row-id] {
+    gap: var(--space-3);
+  }
+
+  [data-dict-table] tbody tr[data-dict-row-id] td[data-label]::before {
+    margin-bottom: var(--space-1);
+  }
+
+  [data-dict-table] tbody tr[data-dict-row-id] td,
+  [data-articles-table] tbody tr[data-article-id] td,
+  [data-books-table] tbody tr[data-book-id] td,
+  [data-comments-table] tbody tr[data-comment-id] td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  [data-dict-table] tbody tr[data-dict-row-id] td[data-label]::before,
+  [data-articles-table] tbody tr[data-article-id] td[data-label]::before,
+  [data-books-table] tbody tr[data-book-id] td[data-label]::before,
+  [data-comments-table] tbody tr[data-comment-id] td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
+    line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+  }
+
+  [data-dict-table] tbody tr[data-dict-row-id] .admin-actions,
+  [data-articles-table] tbody tr[data-article-id] .admin-actions,
+  [data-books-table] tbody tr[data-book-id] .admin-actions,
+  [data-comments-table] tbody tr[data-comment-id] .admin-actions {
+    margin-top: var(--space-1);
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  [data-dict-table] .admin-dict__translations { max-width: none; }
+
+  /* Вставка роли между строками не нужна в карточном режиме */
+  .admin-role-insert { display: none !important; }
 }
 
-/* ---------- Тулбар на телефонах и узких планшетах ---------- */
-@media (max-width: 640px) {
-  .admin-toolbar__search { flex: 1 1 100%; width: 100%; }
-  .admin-seg { flex: 1 1 0; min-width: 0; }
+/* ---------- Тулбар на телефонах и планшетах ---------- */
+@media (max-width: 1024px) {
+  .admin-toolbar {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  /* Поиск и «+» делят одну строку; на страницах без «+» поиск занимает всю ширину */
+  .admin-toolbar__search {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  .admin-toolbar__add--icon {
+    flex: 0 0 44px !important;
+  }
+
+  /* Сегментный фильтр — отдельной строкой */
+  .admin-seg {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
   .admin-seg label { flex: 1 1 0; }
-  .admin-seg span { width: 100%; justify-content: center; text-align: center; }
-  .admin-toolbar__count { margin-left: auto; }
+  .admin-seg span {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .admin-toolbar__count { margin-left: 0; }
   .admin-toolbar--end { justify-content: flex-end; }
 }
 
-@media (max-width: 520px) {
-  .admin-role__list { grid-template-columns: minmax(0, 1fr); }
+/* ---------- Очень узкие телефоны: roles в 3 колонки ---------- */
+@media (max-width: 360px) {
+  [data-roles-table] tbody tr[data-role-row-id] {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "drag title del"
+      "drag id id"
+      "perms perms perms";
+  }
+  [data-roles-table] td[data-col="drag"] { grid-area: drag; }
+  [data-roles-table] td[data-col="id"] { grid-area: id; align-self: start; }
+  [data-roles-table] td[data-col="title"] { grid-area: title; }
+  [data-roles-table] td[data-col="perms"] { grid-area: perms; }
+  [data-roles-table] td[data-col="delete"] { grid-area: del; }
+}
 
-  .admin-role__actions { flex-direction: column-reverse; }
+@media (max-width: 480px) {
+  .admin-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .admin-toolbar__add:not(.admin-toolbar__add--icon) { width: 100%; }
+
+  .admin-toolbar__add--icon {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    flex: 0 0 44px !important;
+  }
+
+  .admin-toolbar__filter {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .admin-toolbar__select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .admin-table th { padding: var(--space-2); }
+  .admin-table td { padding: 0; }
+
+  /* Внешний padding карточки — как на medium; внутри блоки остаются компактнее. */
+  .admin-table tbody tr {
+    padding: var(--space-3);
+    gap: var(--space-1);
+  }
+
+  [data-dict-table] tbody tr[data-dict-row-id] {
+    gap: var(--space-2);
+  }
+
+  [data-dict-table] tbody tr[data-dict-row-id] td[data-label]::before {
+    margin-bottom: 2px;
+  }
+
+  .admin-dict__lang-row {
+    grid-template-columns: minmax(36px, auto) minmax(0, 1fr) 44px;
+  }
+  .admin-dict__lang-remove {
+    width: 44px;
+    height: 44px;
+  }
+
+  .admin-role__list { grid-template-columns: minmax(0, 1fr); }
+  .admin-role__actions { flex-direction: column-reverse; justify-content: stretch; }
   .admin-role__actions .btn { width: 100%; }
+  .admin-rolenew__footer { flex-direction: column-reverse; }
+  .admin-rolenew__footer .btn { width: 100%; }
 
   .admin-urole__user-name,
   .admin-role__dd-toggle { font-size: var(--fs-body); }
-
-  /* пальцем попадать удобнее */
   .admin-role__dd-item { min-height: 44px; }
   .admin-user-roles__remove { width: 36px; height: 36px; }
+  .admin-user-roles__add { min-height: 40px; }
 }
 
-/* Планшеты/ноутбуки в альбомной ориентации с малой высотой */
-@media (max-height: 560px) {
-  .admin-role__dd-list { max-height: 140px; }
-}
+/* ---------- Узкие телефоны: карточки all-roles / users ---------- */
+@media (max-width: 420px) {
+  [data-allroles-table] tbody tr[data-allroles-row-id] {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "id title"
+      "id vis"
+      "actions actions";
+  }
+  [data-allroles-table] td[data-col="id"] { grid-area: id; }
+  [data-allroles-table] td[data-col="title"] { grid-area: title; }
+  [data-allroles-table] td[data-col="vis"] { grid-area: vis; }
+  [data-allroles-table] td[data-col="actions"] { grid-area: actions; justify-self: end; }
 
-@media (max-width: 720px) {
+  [data-users-table] .admin-actions .btn { flex: 1 1 100%; }
+
   .admin-icon-btn {
     width: 40px;
     height: 40px;
@@ -292,21 +405,7 @@
   }
 }
 
-/* Без горизонтальных слайдеров: на ноутбуках/планшетах таблица подстраивается под ширину,
-   а содержимое ячеек переносится на новую строку */
-@media (max-width: 1024px) {
-  .admin-table { min-width: 0; }
-  .admin-actions { white-space: normal; }
-  .admin-table__clip { max-width: clamp(90px, 18vw, 200px); }
-  .admin-table td { overflow-wrap: anywhere; }
-  .admin-table td.admin-table__id,
-  .admin-table td.admin-table__drag { overflow-wrap: normal; }
+/* ---------- Планшеты/ноутбуки в альбомной ориентации с малой высотой ---------- */
+@media (max-height: 560px) {
+  .admin-role__dd-list { max-height: 140px; }
 }
-
-@media (min-width: 721px) and (max-width: 1024px) {
-  .admin-table-wrap { overflow-x: hidden; }
-}
-
-/* Мобильная раскладка: вставка роли между строками не показывается */
-@media (max-width: 720px) {
-  .admin-role-insert { display: none !important; }

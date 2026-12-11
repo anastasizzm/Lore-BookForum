@@ -3,7 +3,7 @@
  */
 import { tx } from './i18n.js';
 import { notify } from './ui.js';
-import { deleteAllRole } from '../features/all-roles/page.js';
+import { deleteAllRole, editAllRole } from '../features/all-roles/page.js';
 import { deleteComment } from '../features/comments/delete.js';
 import { addLanguage, closeDictForm, isDictOpen, openDictForm, removeLanguage } from '../features/dictionary/form.js';
 import { dict } from '../features/dictionary/state.js';
@@ -33,10 +33,10 @@ document.addEventListener('click', function (e) {
 
   // --- Справочники (Genres / Categories / Types) ---
   var dictAdd = e.target.closest('[data-admin-dict-add]');
-  if (dictAdd) { openDictForm(null); return; }
+  if (dictAdd) { openDictForm(null, dictAdd); return; }
 
   var dictEdit = e.target.closest('[data-admin-dict-edit]');
-  if (dictEdit) { openDictForm(dictEdit.getAttribute('data-dict-row-id')); return; }
+  if (dictEdit) { openDictForm(dictEdit.getAttribute('data-dict-row-id'), dictEdit); return; }
 
   var dictDelete = e.target.closest('[data-admin-dict-delete]');
   if (dictDelete) { deleteDictItem(dictDelete); return; }
@@ -106,6 +106,13 @@ document.addEventListener('click', function (e) {
   if (roleSave && !roleSave.disabled) { saveRole(); return; }
 
   // --- Все роли (ALL ROLES) ---
+  var allRolesEdit = e.target.closest('[data-allroles-edit]');
+  if (allRolesEdit && !allRolesEdit.disabled) {
+    e.preventDefault();
+    editAllRole(allRolesEdit);
+    return;
+  }
+
   var allRolesDelete = e.target.closest('[data-allroles-delete]');
   if (allRolesDelete && !allRolesDelete.disabled) { 
     e.preventDefault();

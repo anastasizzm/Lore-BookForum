@@ -113,13 +113,13 @@ final class FileController extends Controller
             'Cache-Control'       => $this->buildCacheControl($file),
         ];
 
-        if ($this->settings->useXAccel) {
+        if (!$this->settings->isS3() && $this->settings->useXAccel) {
             return new Response('', 200, $headers + [
                 'X-Accel-Redirect' => $this->settings->internalUrlPrefix . '/' . $file->path,
             ]);
         }
 
-        return $this->phpFallback($file, $headers);
+        return $this->streamResponse($file, $headers);
     }
 
     private function authorize(HttpContext $ctx, File $file): void
@@ -164,22 +164,26 @@ final class FileController extends Controller
         return 'private, max-age=3600';
     }
 
-    private function phpFallback(File $file, array $headers): Response
+    private function streamResponse(File $file, array $headers): Response
     {
-        $absolute = $this->storage->absolutePath($file->path);
-
-        if (!is_file($absolute)) {
-            throw new HttpException('File missing on disk', 404);
+        if (!$this->storage->exists($file->path)) {
+            throw new HttpException('File missing in storage', 404);
         }
 
-        $size = filesize($absolute);
+        return Response::stream(
+            writer: function () use ($file): void {
+                foreach ($this->storage->readChunks($file->path) as $chunk) {
+                    if (connection_aborted()) {
+                        return;
+                    }
 
-        return Response::file(
-            path:    $absolute,
-            status:  200,
+                    echo $chunk;
+                    flush();
+                }
+            },
+            status: 200,
             headers: $headers + [
-                'Accept-Ranges'  => 'bytes',
-                'Content-Length' => (string) $size,
+                'Content-Length' => (string) $file->size,
             ],
         );
     }

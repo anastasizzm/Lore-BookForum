@@ -23,5 +23,6 @@ export var dict = {
   touched: false,
   query: '',
   searchSeq: 0,
+  openSeq: 0,
   lastFocus: null
 };

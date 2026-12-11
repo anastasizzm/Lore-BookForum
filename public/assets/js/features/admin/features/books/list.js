@@ -81,14 +81,20 @@ function renderRows() {
   } else {
     var viewLabel = tx('admin.action_view', 'View');
     var delLabel = tx('admin.action_delete', 'Delete');
+    var idLabel = tx('admin.col_id', 'ID');
+    var titleLabel = tx('admin.col_title', 'Title');
+    var authorLabel = tx('admin.col_author', 'Author');
+    var genreLabel = tx('admin.col_genre', 'Genre');
+    var createdLabel = tx('admin.col_created', 'Created');
+    var actionsLabel = tx('admin.col_actions', 'Actions');
     books.rows.innerHTML = books.items.map(function (b) {
       return '<tr data-book-id="' + b.id + '">' +
-        '<td class="admin-table__id">' + b.id + '</td>' +
-        '<td><span class="admin-table__clip" title="' + esc(b.title) + '">' + esc(b.title) + '</span></td>' +
-        '<td>' + esc(b.author) + '</td>' +
-        '<td>' + (b.genre ? '<span class="admin-badge">' + esc(b.genre) + '</span>' : '') + '</td>' +
-        '<td>' + esc(b.created) + '</td>' +
-        '<td><div class="admin-actions">' +
+        '<td class="admin-table__id" data-col="id" data-label="' + esc(idLabel) + '">' + b.id + '</td>' +
+        '<td data-col="title" data-label="' + esc(titleLabel) + '"><span class="admin-table__clip" title="' + esc(b.title) + '">' + esc(b.title) + '</span></td>' +
+        '<td data-col="author" data-label="' + esc(authorLabel) + '">' + esc(b.author) + '</td>' +
+        '<td data-col="genre" data-label="' + esc(genreLabel) + '">' + (b.genre ? '<span class="admin-badge">' + esc(b.genre) + '</span>' : '') + '</td>' +
+        '<td data-col="created" data-label="' + esc(createdLabel) + '">' + esc(b.created) + '</td>' +
+        '<td data-col="actions" data-label="' + esc(actionsLabel) + '"><div class="admin-actions">' +
           '<a class="btn btn--secondary" href="' + VIEW_URL + b.id + '">' + esc(viewLabel) + '</a>' +
           '<button type="button" class="btn btn--danger" data-book-delete data-book-id="' + b.id + '"' +
             (b.canDelete ? '' : ' disabled') + '>' + esc(delLabel) + '</button>' +

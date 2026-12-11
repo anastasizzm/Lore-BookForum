@@ -70,15 +70,19 @@ final class SmtpMailer implements Mailer
         $m->Username   = $s->username;
         $m->Password   = $s->password;
         $m->SMTPSecure = match ($s->encryption) {
-            'tls'  => PHPMailer::ENCRYPTION_STARTTLS,
-            'ssl'  => PHPMailer::ENCRYPTION_SMTPS,
-            ''     => '',
-            default => throw new MailException("Unknown encryption: {$s->mailEncryption}", ErrorCodes::INVALID_ENCTYPTION),
+            'tls', 'starttls' => PHPMailer::ENCRYPTION_STARTTLS,
+            'ssl', 'smtps'    => PHPMailer::ENCRYPTION_SMTPS,
+            '', 'none', 'null' => '',
+            default => throw new MailException(
+                "Unknown encryption: {$s->encryption}",
+                ErrorCodes::INVALID_ENCTYPTION
+            ),
         };
+        $m->SMTPAutoTLS = !in_array($s->encryption, ['', 'none', 'null'], true);
         $m->CharSet = 'UTF-8';
 
         $m->setFrom($s->from->address, $s->from->name);
-        $m->Timeout = 10;
+        $m->Timeout = max(1, $s->timeout);
 
         return $m;
     }

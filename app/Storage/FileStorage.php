@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Storage;
 
 use App\Models\Files\StoredFile;
-use App\Models\Enums\FileCategory;
 
 interface FileStorage
 {
@@ -24,5 +23,11 @@ interface FileStorage
 
     public function exists(string $path): bool;
 
-    public function absolutePath(string $path): string;
+    /**
+     * Читает объект чанками. Позволяет одинаково отдавать файлы
+     * из локального диска и из S3-совместимого хранилища.
+     *
+     * @return iterable<string>
+     */
+    public function readChunks(string $path, int $offset = 0, ?int $length = null): iterable;
 }

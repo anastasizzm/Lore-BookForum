@@ -3,6 +3,7 @@
  */
 import { httpRequest } from '../../core/http.js';
 import { currentLang, normalizeColor } from '../../core/utils.js';
+import { parseFieldErrors } from '../roles/field-errors.js';
 import { listFrom, unwrapItem } from '../../core/payload.js';
 import { takeBootstrap } from '../../core/bootstrap.js';
 
@@ -78,37 +79,59 @@ export var allRolesApi = (function () {
     return '';
   }
 
+  function translationsOf(raw) {
+    var out = {};
+    var source = raw && raw.translations;
+    if (!source) return out;
+    if (Array.isArray(source)) {
+      source.forEach(function (row) {
+        if (!row || typeof row !== 'object') return;
+        var code = String(row.langCode || row.lang_code || row.lang || '').toLowerCase();
+        var title = row.title || row.name || '';
+        if (code && title) out[code] = title;
+      });
+      return out;
+    }
+    if (typeof source === 'object') {
+      Object.keys(source).forEach(function (code) {
+        if (source[code] != null) out[String(code).toLowerCase()] = String(source[code]);
+      });
+    }
+    return out;
+  }
+
   function normalize(raw) {
     raw = unwrapItem(raw);
     if (!raw || typeof raw !== 'object') return null;
     var id = Number(raw.id);
     if (!id && id !== 0) return null;
-    
+
+    var translations = translationsOf(raw);
     var title = raw.title || raw.name || '';
-    var translations = Array.isArray(raw.translations) ? raw.translations : [];
-    
-    if (!title && translations.length > 0) {
-       var lang = currentLang().slice(0, 2).toLowerCase();
-       var found = translations.find(function(tr) { return String(tr.langCode || tr.lang_code || tr.lang).slice(0, 2).toLowerCase() === lang; });
-       title = found ? (found.title || found.name) : (translations[0].title || translations[0].name);
-    }
-    
-    if (!title && raw.translations && typeof raw.translations === 'object' && !Array.isArray(raw.translations)) {
-       var transKeys = Object.keys(raw.translations);
-       title = raw.translations[currentLang()] || (transKeys.length ? raw.translations[transKeys[0]] : '') || '';
+
+    if (!title) {
+      var lang = currentLang().slice(0, 2).toLowerCase();
+      var langKey = Object.keys(translations).find(function (code) {
+        return String(code).slice(0, 2).toLowerCase() === lang;
+      });
+      title = langKey ? translations[langKey] : (Object.keys(translations).length ? translations[Object.keys(translations)[0]] : '');
     }
 
     var p = raw.permissions || {};
     var systemPermissions = raw.systemPermissions || p.system || p.systemPermissions || {};
     var postPermissions = raw.postPermissions || p.posts || p.postPermissions || {};
     var pubPermissions = raw.pubPermissions || p.pubs || p.publications || p.pubPermissions || {};
+    var visibility = visibilityOf(raw);
 
     return {
       id: id,
       title: String(title || ''),
-      visibility: visibilityOf(raw),
+      visibility: visibility,
+      isPublic: raw.isPublic != null ? !!raw.isPublic : visibility !== 'private',
       color: normalizeColor(raw.color),
       canManage: raw.canManage !== false,
+      isSystem: raw.isSystem === true || raw.is_system === true,
+      translations: translations,
       version: raw.version != null ? raw.version : 1,
       systemPermissions: typeof systemPermissions === 'object' ? systemPermissions : {},
       postPermissions: typeof postPermissions === 'object' ? postPermissions : {},
@@ -185,6 +208,30 @@ export var allRolesApi = (function () {
       // использует undefined $order), поэтому фильтр Public/Private и
       // сортировку по visibility делаем на клиенте в page.js.
       return fetchPages(query, 1, []);
+    },
+    retrieve: function (id) {
+      return request('GET', '/' + id).then(function (r) {
+        if (classify(r) !== 'ok') return null;
+        var raw = r.data;
+        // jsonObject() приходит как { data: { ... } }
+        if (raw && typeof raw === 'object' && raw.data && typeof raw.data === 'object') {
+          raw = raw.data;
+        }
+        return normalize(raw);
+      });
+    },
+    update: function (id, body) {
+      return request('PUT', '/' + id, body).then(function (r) {
+        var kind = classify(r);
+        if (kind === 'ok') { setStatus('live'); return { mode: 'api', status: r.status }; }
+        if (kind === 'forbidden') return { mode: 'forbidden', status: r.status, message: serverMessage(r) };
+        return {
+          mode: 'error',
+          status: r.status,
+          message: serverMessage(r) || ('HTTP ' + r.status),
+          fields: parseFieldErrors(r.data)
+        };
+      });
     },
     remove: function (id) {
       return request('DELETE', '/' + id).then(function (r) {

@@ -3,13 +3,25 @@
 
 $baseDir = realpath(__DIR__ . '/..'); 
 
+$storageDriver = (string) ($_ENV['STORAGE_DRIVER'] ?? 'local');
+
 return [
     
-    'debug' => true,
+    'debug' => filter_var($_ENV['APP_DEBUG'] ?? true, FILTER_VALIDATE_BOOL),
 
     'defaultRoleId'  => 0,
 
+    'logging' => [
+        'path' => $baseDir . '/storage/logs',
+        'level' => $_ENV['LOG_LEVEL'] ?? 'info',
+        'log_requests' => filter_var($_ENV['LOG_REQUESTS'] ?? true, FILTER_VALIDATE_BOOL),
+        'log_request_body' => filter_var($_ENV['LOG_REQUEST_BODY'] ?? false, FILTER_VALIDATE_BOOL),
+        'retention_days' => (int) ($_ENV['LOG_RETENTION_DAYS'] ?? 14),
+    ],
+
     'middleware' => [
+        App\Middleware\RequestLoggerMiddleware::class,
+        App\Middleware\RateLimitMiddleware::class,
         App\Middleware\ExceptionMiddleware::class,
         App\Middleware\LocaleMiddleware::class,
         App\Middleware\JwtMiddleware::class,
@@ -17,6 +29,25 @@ return [
         App\Middleware\CsrfMiddleware::class,
         App\Middleware\AuthorizationMiddleware::class,
         App\Middleware\ViewGlobalsMiddleware::class,
+    ],
+
+    'rate_limit' => [
+        'enabled' => filter_var($_ENV['RATE_LIMIT_ENABLED'] ?? true, FILTER_VALIDATE_BOOL),
+        'default' => [
+            'limit' => (int) ($_ENV['RATE_LIMIT_DEFAULT'] ?? 120),
+            'window' => (int) ($_ENV['RATE_LIMIT_WINDOW'] ?? 60),
+        ],
+        'routes' => [
+            'login.submit' => ['limit' => 5, 'window' => 60],
+            'register.submit' => ['limit' => 5, 'window' => 60],
+            'password.email.submit' => ['limit' => 3, 'window' => 300],
+            'password.reset.submit' => ['limit' => 5, 'window' => 300],
+            'api.resendmail' => ['limit' => 3, 'window' => 300],
+            'api.sendmail' => ['limit' => 5, 'window' => 60],
+            'files.upload' => ['limit' => 20, 'window' => 60],
+            'files.preview' => ['limit' => 600, 'window' => 60],
+            'files.download' => ['limit' => 600, 'window' => 60],
+        ],
     ],
 
     'views' => [
@@ -64,6 +95,7 @@ return [
         'password'   => $_ENV['MAIL_PASSWORD']   ?? 
             throw new RuntimeException('MAIL_PASSWORD not set'),
         'encryption' => $_ENV['MAIL_ENCRYPTION'] ?? 'tls',
+        'timeout'    => (int) ($_ENV['MAIL_TIMEOUT'] ?? 20),
         'from' => [
             'address' => $_ENV['MAIL_FROM']      ?? 'noreply@localhost',
             'name'    => $_ENV['MAIL_FROM_NAME'] ?? 'Lore',
@@ -71,7 +103,20 @@ return [
     ],
 
     'storage' => [
+        'driver' => $storageDriver,
         'path' => $baseDir . '/storage/uploads',
+        's3' => [
+            'endpoint' => $_ENV['S3_ENDPOINT'] ?? '',
+            'region' => $_ENV['S3_REGION'] ?? 'us-east-1',
+            'bucket' => $_ENV['S3_BUCKET'] ?? '',
+            'access_key' => $_ENV['S3_ACCESS_KEY'] ?? '',
+            'secret_key' => $_ENV['S3_SECRET_KEY'] ?? '',
+            'use_path_style' => filter_var(
+                $_ENV['S3_USE_PATH_STYLE'] ?? 'true',
+                FILTER_VALIDATE_BOOL
+            ),
+            'prefix' => $_ENV['S3_PREFIX'] ?? '',
+        ],
         'categories' => [
             'avatar' => [
                 'max_size' => 2 * 1024 * 1024,   // 2 МБ
@@ -118,6 +163,6 @@ return [
             ],
         ],
         'internal_url_prefix' => '/internal-files',
-        'use_x_accel' => true
+        'use_x_accel' => filter_var($_ENV['STORAGE_USE_X_ACCEL'] ?? true, FILTER_VALIDATE_BOOL),
     ]
 ];

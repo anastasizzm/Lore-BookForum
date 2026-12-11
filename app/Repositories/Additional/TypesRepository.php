@@ -7,6 +7,7 @@ use App\Repositories\Repository;
 use App\Extensions\ScriptBuilders\Additional\TypesScriptDirector;
 use App\Lib\Data\Database;
 use App\Lib\I18n\Translator;
+use App\Models\Additional\DictionaryEntry;
 use App\Models\BasicModel;
 use App\Models\Enums\BasicModelSortBy;
 use App\Models\Scripts\ScriptParam;
@@ -54,18 +55,38 @@ final class TypesRepository extends Repository
         return $items;
     }
 
-    public function retrieve(int $roleId) : ?BasicModel 
+    public function retrieve(int $typeId) : ?DictionaryEntry
     {
         $this->director->startTempFilter()
             ->addTypeSelectTemp($this->translator->locale(), $this->translator->fallback())
             ->addActiveTempFilter()
-            ->addConcreteTempFilter($roleId)->setLimitTemp(1);
+            ->addConcreteTempFilter($typeId)->setLimitTemp(1);
 
         $data = $this->director->buildTempFilter();
         $stmt = $this->executeScript($data);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $row === false ? NULL : BasicModel::fromRow($row);
+        if ($row === false) {
+            return null;
+        }
+
+        return DictionaryEntry::fromRow($row, '', $this->getTranslations($typeId));
+    }
+
+    /** @return array<string, string> code => title */
+    private function getTranslations(int $typeId) : array
+    {
+        $stmt = $this->pdo()->prepare(
+            'SELECT code, title FROM types_translations WHERE type_id = :id ORDER BY code'
+        );
+        $stmt->execute([':id' => $typeId]);
+
+        $result = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $result[(string) $row['code']] = (string) $row['title'];
+        }
+
+        return $result;
     }
 
     public function create(array $translations) : int

@@ -68,12 +68,12 @@ $addLabel = $addLabel ?? '';
           $search = mb_strtolower(implode(' ', $titles));
       ?>
         <tr data-dict-row-id="<?= $id ?>" data-search="<?= $view->e($search) ?>">
-          <td class="admin-table__id"><?= $id ?></td>
-          <td>
+          <td class="admin-table__id" data-col="id" data-label="<?= $view->e($view->t('common.admin.col_id')) ?>"><?= $id ?></td>
+          <td data-col="translations" data-label="<?= $view->e($view->t('common.admin.col_translations')) ?>">
             <!-- Все переводы через « / »: «Fantasy / Фэнтези / Fantasía» -->
             <span class="admin-dict__translations"><?= $view->e(implode(' / ', $titles)) ?></span>
           </td>
-          <td>
+          <td data-col="actions" data-label="<?= $view->e($view->t('common.admin.col_actions')) ?>">
             <div class="admin-actions">
               <!-- Модалка «Редактировать» / удаление через ConfirmModal —
                    admin/features/dictionary/*. Запросы — dictApi:
