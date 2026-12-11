@@ -124,26 +124,53 @@ export function removeLanguage(btn) {
   renderLangs();
 }
 
-export function openDictForm(id) {
+export function openDictForm(id, trigger) {
   if (!dict.modal) return;
   // Язык по умолчанию нужен до отрисовки обязательной строки
-  if (hasDefaultLang()) { openForm(id); return; }
-  loadDefaultLang().then(function () { openForm(id); });
+  if (hasDefaultLang()) { openForm(id, trigger); return; }
+  loadDefaultLang().then(function () { openForm(id, trigger); });
 }
 
-function openForm(id) {
+function openForm(id, trigger) {
   if (!dict.modal) return;
 
+  dict.openSeq = (dict.openSeq || 0) + 1;
+  var seq = dict.openSeq;
   dict.editId = id ? Number(id) : null;
   var item = dict.editId ? findItem(dict.editId) : null;
 
-  function fill(source) {
-    var rows = source && source.translations ? source.translations : [];
-    if (source && !rows.length && source.title) {
+  // Новая запись открывается сразу. Для правки сначала загружаем все переводы,
+  // чтобы в форме не появлялась пустая строка языка по умолчанию.
+  if (!dict.editId) {
+    showForm(null, trigger);
+    return;
+  }
+
+  var editId = dict.editId;
+  if (trigger) trigger.disabled = true;
+
+  var finish = function (source) {
+    if (trigger) trigger.disabled = false;
+    if (seq !== dict.openSeq || dict.editId !== editId) return;
+    showForm(source || item, trigger);
+  };
+
+  dictApi.retrieve(dict.resource, editId).then(function (full) {
+    finish(full);
+  }).catch(function (err) {
+    console.warn('[admin] dictionary retrieve failed', err);
+    finish(null);
+  });
+}
+
+function showForm(source, trigger) {
+  function fill(value) {
+    var rows = value && value.translations ? value.translations : [];
+    if (value && !rows.length && value.title) {
       // в списке пришло только название на текущем языке
-      rows = [{ langCode: source.lang || currentLang(), title: source.title }];
+      rows = [{ langCode: value.lang || currentLang(), title: value.title }];
     }
-    dict.draft = source
+    dict.draft = value
       ? rows.map(function (row) {
           return { langCode: String(row.langCode || ''), title: String(row.title || '') };
         })
@@ -152,38 +179,22 @@ function openForm(id) {
     renderLangs();
   }
 
-  fill(item);
+  fill(source);
 
   if (dict.titleEl) {
-    dict.titleEl.textContent = item
+    dict.titleEl.textContent = dict.editId
       ? t('admin.dict_edit_title', { name: dict.nameOne })
       : t('admin.dict_add_title', { name: dict.nameOne });
   }
 
   setError('');
 
-  dict.lastFocus = document.activeElement;
+  dict.lastFocus = trigger || document.activeElement;
   dict.modal.hidden = false;
   document.body.classList.add('is-modal-open');
 
   var first = dict.list ? dict.list.querySelector('[data-lang-title]') : null;
   if (first) { first.focus(); try { first.select(); } catch (_) {} }
-
-  // Все переводы записи — отдельным запросом (в списке только текущий язык)
-  if (item && !(item.translations && item.translations.length > 1)) {
-    var editId = dict.editId;
-    dictApi.retrieve(dict.resource, editId).then(function (full) {
-      if (!full || dict.editId !== editId || !full.translations.length) return;
-      // не затираем то, что пользователь уже начал править
-      var touched = dict.draft.some(function (row, i) {
-        var base = (item.title || '');
-        return row.title !== base && row.title !== '';
-      });
-      if (touched) return;
-      item.translations = full.translations;
-      fill(item);
-    });
-  }
 
   loadLanguages();
 }

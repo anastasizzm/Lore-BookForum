@@ -33,10 +33,10 @@ document.addEventListener('click', function (e) {
 
   // --- Справочники (Genres / Categories / Types) ---
   var dictAdd = e.target.closest('[data-admin-dict-add]');
-  if (dictAdd) { openDictForm(null); return; }
+  if (dictAdd) { openDictForm(null, dictAdd); return; }
 
   var dictEdit = e.target.closest('[data-admin-dict-edit]');
-  if (dictEdit) { openDictForm(dictEdit.getAttribute('data-dict-row-id')); return; }
+  if (dictEdit) { openDictForm(dictEdit.getAttribute('data-dict-row-id'), dictEdit); return; }
 
   var dictDelete = e.target.closest('[data-admin-dict-delete]');
   if (dictDelete) { deleteDictItem(dictDelete); return; }
