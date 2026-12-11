@@ -116,6 +116,15 @@ function blockButtonHtml(u) {
   '</button>';
 }
 
+function logoutAllButtonHtml(u) {
+  var allowed = usersList.manageAccounts === true;
+  return '<button type="button" class="btn btn--secondary" data-admin-logout-all' +
+    ' data-user-id="' + u.id + '" data-user-name="' + esc(u.username) + '"' +
+    (!allowed ? ' disabled' : '') + '>' +
+    esc(t('admin.action_logout_all')) +
+  '</button>';
+}
+
 function usersRowHtml(u) {
   var id = u.id;
   var roleCell = roleCellHtml(u.roles);
@@ -124,6 +133,7 @@ function usersRowHtml(u) {
     : '<span class="admin-badge admin-badge--success">' + esc(t('admin.status_active')) + '</span>';
   var rolesLabel = tx('admin.user_roles_toggle', 'Roles');
   var blockBtn = blockButtonHtml(u);
+  var logoutBtn = logoutAllButtonHtml(u);
 
   return '<tr data-user-id="' + id + '"' + (u.blocked ? ' data-user-blocked="1"' : '') + '>' +
       '<td class="admin-table__id" data-col="id">' + id + '</td>' +
@@ -134,6 +144,7 @@ function usersRowHtml(u) {
       '<td data-col="actions"><div class="admin-actions">' +
         '<a class="btn btn--secondary" href="/users/' + id + '">' + esc(t('admin.action_view')) + '</a>' +
         blockBtn +
+        logoutBtn +
       '</div></td>' +
       '<td class="admin-table__expand" data-col="expand">' +
         '<button type="button" class="admin-expand" data-user-expand' +
@@ -340,6 +351,11 @@ function refreshBlockButtons() {
     } else if (html) {
       actions.insertAdjacentHTML('beforeend', html);
     }
+
+    var oldLogout = actions.querySelector('[data-admin-logout-all]');
+    var logoutHtml = logoutAllButtonHtml(u);
+    if (oldLogout) oldLogout.outerHTML = logoutHtml;
+    else actions.insertAdjacentHTML('beforeend', logoutHtml);
   });
 }
 

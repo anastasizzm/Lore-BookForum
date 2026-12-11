@@ -871,7 +871,12 @@
         "reports_publications_subtitle": "Рассмотрение жалоб на книги и статьи",
         "reports_search_users_ph": "Поиск по нику или имени",
         "reports_search_posts_ph": "Поиск по автору или тексту поста",
-        "reports_search_publications_ph": "Поиск по названию публикации"
+        "reports_search_publications_ph": "Поиск по названию публикации",
+        "action_logout_all": "Завершить все сессии",
+        "logout_all_title": "Завершить все сессии?",
+        "logout_all_text": "Все активные сессии пользователя :user будут завершены.",
+        "logout_all_confirm": "Завершить все",
+        "logout_all_success": "Все сессии завершены."
     },
     "help": {
         "title": "Помощь",

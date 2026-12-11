@@ -869,7 +869,12 @@
         "reports_publications_subtitle": "Review reports about books and articles",
         "reports_search_users_ph": "Search by username or name",
         "reports_search_posts_ph": "Search by post author or text",
-        "reports_search_publications_ph": "Search by publication title"
+        "reports_search_publications_ph": "Search by publication title",
+        "action_logout_all": "Log out all",
+        "logout_all_title": "Log out all sessions?",
+        "logout_all_text": "All active sessions of :user will be terminated.",
+        "logout_all_confirm": "Log out all",
+        "logout_all_success": "All sessions have been logged out."
     },
     "help": {
         "title": "Help",

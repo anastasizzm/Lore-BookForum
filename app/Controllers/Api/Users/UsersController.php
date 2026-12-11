@@ -75,4 +75,15 @@ final class UsersController extends Controller
         $this->usersService->unblock($userId);
         return $this->jsonEmpty();
     }
+
+    public function logoutAll(HttpContext $context, string $userId)
+    {
+        $currentUserId = $context->attribute(Constants::USER_ID_ATTR);
+        if (empty($currentUserId))
+            return $this->jsonError(new Error(ErrorCodes::UNAUTHORIZED, "Authorize first"), 401);
+
+        $userId = RouteParamParser::positiveInt(['userId' => $userId], 'userId');
+        $this->usersService->logoutAll($userId);
+        return $this->jsonEmpty();
+    }
 }
