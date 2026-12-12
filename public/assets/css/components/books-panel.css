@@ -79,6 +79,23 @@
   border-color: var(--color-primary);
 }
 
+/* Общий блок «Load more» для ленты, библиотеки, черновиков и сохранённых. */
+.list-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-6);
+}
+
+.list-load-more[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .list-load-more {
+    margin-top: var(--space-5);
+  }
+}
+
 .btn-icon.is-active svg path {
   fill: currentColor;
 }

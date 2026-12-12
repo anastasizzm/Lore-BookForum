@@ -365,7 +365,7 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
   // ============================================
   const LIST_KEYS    = ['q', 'genre', 'category', 'p_status', 'isbn', 'doi', 'type', 'sort', 'ctype'];
   const FORWARD_KEYS = LIST_KEYS.concat(['lang']);
-  const PAGER_KEYS   = LIST_KEYS.concat(['f', 'lang']);
+
   const RESET_KEYS   = ['genre', 'category', 'p_status', 'isbn', 'doi', 'series', 'type', 'sort', 'ctype'];
   const GROUP_KEYS   = ['ctype'];
 
@@ -507,28 +507,6 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
     '</article>';
   }
 
-  function pagerHref(url, page) {
-    const q = new URLSearchParams();
-    PAGER_KEYS.forEach(function (k) {
-      const v = url.searchParams.get(k);
-      if (v) q.set(k, v);
-    });
-    if (page > 1) q.set('page', String(page));
-    return '?' + q.toString();
-  }
-
-  // Пагинация остаётся обычными <a href> (как в library-list.php / profile-publications.php)
-  function buildPager(url, page, hasNext) {
-    if (page <= 1 && !hasNext) return '';
-    const prev = tOr('library.prev', tOr('common.prev', 'Previous'));
-    const next = tOr('library.next', tOr('common.next', 'Next'));
-    const aria = tOr('library.pagination', tOr('common.pagination', 'Pagination'));
-    let html = '<nav class="books-panel__pager" aria-label="' + escapeHtml(aria) + '">';
-    if (page > 1)  html += '<a class="btn btn--secondary" href="' + escapeHtml(pagerHref(url, page - 1)) + '">' + escapeHtml(prev) + '</a>';
-    if (hasNext)   html += '<a class="btn btn--secondary" href="' + escapeHtml(pagerHref(url, page + 1)) + '">' + escapeHtml(next) + '</a>';
-    return html + '</nav>';
-  }
-
   function setupLibraryAjax() {
     const root = document.querySelector('.books-panel');
     if (!root) return;
@@ -546,8 +524,10 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
     const emptyState = isDrafts ? root.querySelector('[data-drafts-empty]') : root.querySelector('.empty-state');
     const countEl    = isDrafts ? root.querySelector('[data-drafts-count]') : root.querySelector('.books-panel__meta span');
     const plusEl     = isDrafts ? root.querySelector('[data-drafts-plus]')  : null;
-    const moreWrap   = isDrafts ? root.querySelector('[data-drafts-more]')  : null;
-    const moreBtn    = isDrafts ? root.querySelector('[data-drafts-load-more]') : null;
+    const moreWrap   = root.querySelector('[data-list-more]')
+      || (isDrafts ? root.querySelector('[data-drafts-more]') : null);
+    const moreBtn    = root.querySelector('[data-list-load-more]')
+      || (isDrafts ? root.querySelector('[data-drafts-load-more]') : null);
 
     // профиль: чьи публикации + как называется параметр в API
     const userId    = root.dataset.listUser || '';
@@ -598,7 +578,10 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
 
     function keyFor(url) {
       const pairs = [];
-      url.searchParams.forEach(function (v, k) { if (k !== 'f' && k !== 'sort') pairs.push(k + '=' + v); });
+      url.searchParams.forEach(function (v, k) {
+        // page больше не часть выборки: списки догружаются кнопкой «Load more».
+        if (k !== 'f' && k !== 'sort' && k !== 'page') pairs.push(k + '=' + v);
+      });
       pairs.push('sort=' + sortOf(url));
       return url.pathname + '?' + pairs.sort().join('&');
     }
@@ -627,18 +610,15 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
     };
 
     function snapshot() {
-      const pager = root.querySelector('.books-panel__pager');
       return {
         grid:    grid.innerHTML,
         empty:   grid.hidden,
-        count:   countEl ? countEl.textContent : '0',
-        pager:   pager ? pager.outerHTML : '',
         page:    moreState.page,
         hasNext: moreState.hasNext,
       };
     }
 
-    function updateDraftsMeta() {
+    function updateListMeta() {
       if (countEl) countEl.textContent = String(grid.children.length);
       if (plusEl) plusEl.hidden = !moreState.hasNext;
       if (moreWrap) moreWrap.hidden = !moreState.hasNext;
@@ -648,15 +628,8 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
       grid.innerHTML = state.grid;
       grid.hidden = !!state.empty;
       if (emptyState) emptyState.hidden = !state.empty;
-      if (isDrafts) {
-        moreState = { page: state.page, hasNext: state.hasNext };
-        updateDraftsMeta();
-        return;
-      }
-      if (countEl) countEl.textContent = state.count;
-      const old = root.querySelector('.books-panel__pager');
-      if (old) old.remove();
-      if (state.pager) grid.insertAdjacentHTML('afterend', state.pager);
+      moreState = { page: state.page, hasNext: state.hasNext };
+      updateListMeta();
     }
 
     // ---------- синхронизация контролов с URL ----------
@@ -846,8 +819,6 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
       return {
         grid:    items.map(function (it) { return renderItem(it, ctx); }).join(''),
         empty:   items.length === 0,
-        count:   String(items.length),
-        pager:   isDrafts ? '' : buildPager(url, page, hasNext),
         page:    page,
         hasNext: hasNext,
       };
@@ -882,8 +853,9 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
         ctl = new AbortController();
         setBusy(true);
         try {
-          const page = isDrafts ? 1 : (Number(targetUrl.searchParams.get('page')) || 1);
-          state = await load(targetUrl, page, ctl.signal);
+          // Новая выборка (фильтр/сортировка/поиск) всегда начинается с
+          // первой страницы; следующие страницы добавляет «Load more».
+          state = await load(targetUrl, 1, ctl.signal);
         } catch (e) {
           if (myTicket !== ticket || (e && e.name === 'AbortError')) return; // запустили более новый
           setBusy(false);
@@ -912,10 +884,11 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
       document.dispatchEvent(new CustomEvent('library:updated', { detail: { mode: mode, url: targetUrl.toString() } }));
     }
 
-    // «Показать ещё» (черновики)
+    // «Load more» для library / profile / drafts: следующая страница
+    // добавляется в конец, уже показанные карточки не трогаем.
     let moreBusy = false;
     async function more() {
-      if (!isDrafts || moreBusy || !moreState.hasNext) return;
+      if (moreBusy || !moreState.hasNext) return;
       moreBusy = true;
       root.classList.add('is-loading');
       if (moreBtn) moreBtn.setAttribute('disabled', 'disabled');
@@ -928,7 +901,7 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
         grid.hidden = false;
         if (emptyState) emptyState.hidden = true;
         moreState = { page: next, hasNext: r.hasNext };
-        updateDraftsMeta();
+        updateListMeta();
       } catch (e) {
         console.error('[filters] load more failed', e);
         notify(e && e.fromServer ? e.message : tFilter('errors.common.network_error'));
@@ -991,11 +964,20 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
       more: more,
     };
 
+    // Старые ссылки ?page=N: списки теперь живут на первой странице + Load more.
+    const legacyPage = (Number(startUrl.searchParams.get('page')) || 1) > 1;
+    if (legacyPage) {
+      const clean = new URL(startUrl.toString());
+      clean.searchParams.delete('page');
+      history.replaceState(null, '', clean.pathname + clean.search);
+    }
+
     // Профиль и черновики: SSR мог не учесть параметры из URL — один раз освежаем список запросом
     if (root.dataset.listHydrate !== undefined) {
-      const hasParams = LIST_KEYS.some(function (k) { return !!startUrl.searchParams.get(k); }) ||
-                        (!isDrafts && (Number(startUrl.searchParams.get('page')) || 1) > 1);
+      const hasParams = LIST_KEYS.some(function (k) { return !!startUrl.searchParams.get(k); }) || legacyPage;
       if (hasParams) go(startUrl, false, true);
+    } else if (legacyPage) {
+      go(startUrl, false, true);
     }
   }
 

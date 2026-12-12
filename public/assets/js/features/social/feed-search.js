@@ -88,20 +88,18 @@ window.LoreFeedSearch = (function () {
     wrap.hidden = false;
     wrap.replaceChildren();
 
-    var url = new URL(location.href);
-    url.searchParams.set('q', state.original);
-    url.searchParams.set('page', String(state.page + 1));
-
-    var link = document.createElement('a');
-    link.className = 'btn btn--secondary';
-    link.href = url.pathname + url.search;
-    link.textContent = t('common.load_more');
-    wrap.appendChild(link);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn--secondary';
+    btn.setAttribute('data-feed-load-more', '');
+    btn.textContent = t('common.load_more');
+    wrap.appendChild(btn);
   }
 
   function pageUrl(page) {
     var p = new URLSearchParams();
-    p.set('q', state.original);
+    // Пустой q — это обычная лента, а не поиск.
+    if (state.original) p.set('q', state.original);
     p.set('include', 'creator+publication');
     if (page > 1) p.set('page', String(page));
     if (window.LoreI18n && LoreI18n.locale) p.set('lang', LoreI18n.locale);
@@ -314,7 +312,7 @@ window.LoreFeedSearch = (function () {
     var signal = state.controller ? state.controller.signal : undefined;
 
     state.loading = true;
-    setStatus(t('js.searching'));
+    setStatus(state.original ? t('js.searching') : '');
     setLoadMore(false);
     // Читаем текущего пользователя ДО replaceChildren(): иначе на первом
     // поиске исчезают SSR-карточки, из которых брались data-cu-*.
@@ -336,7 +334,7 @@ window.LoreFeedSearch = (function () {
       nodes.forEach(function (node, i) { decorate(node, data.items[i]); });
 
       setStatus(
-        data.items.length || target.children.length
+        !state.original || data.items.length || target.children.length
           ? ''
           : t('js.nothing_found', { query: state.original || state.q })
       );
@@ -346,6 +344,7 @@ window.LoreFeedSearch = (function () {
       if (gen !== state.gen) return;
       console.error('[feed-search] failed:', err);
       notify(err && err.fromServer ? err.message : t('errors.common.network_error'));
+      if (state.hasNext) setLoadMore(true);
       if (!target.children.length) setStatus(t('errors.common.search_failed'));
     }).then(function () {
       if (gen !== state.gen) return;
@@ -377,8 +376,7 @@ window.LoreFeedSearch = (function () {
   }
 
   document.addEventListener('click', function (e) {
-    if (!state.original) return;
-    var link = e.target.closest && e.target.closest('.feed-panel__load-more a');
+    var link = e.target.closest && e.target.closest('.feed-panel__load-more [data-feed-load-more], .feed-panel__load-more a');
     if (!link) return;
     e.preventDefault();
     if (state.loading || !state.hasNext) return;
@@ -388,8 +386,27 @@ window.LoreFeedSearch = (function () {
   window.addEventListener('popstate', function () { location.reload(); });
 
   function init() {
-    var q = new URL(location.href).searchParams.get('q');
-    if (!q || !q.trim()) return;
+    var url = new URL(location.href);
+    var q = url.searchParams.get('q');
+
+    if (!q || !q.trim()) {
+      // Обычная лента: SSR уже показал первую страницу, кнопка «Load more»
+      // догружает следующую через API и добавляет карточки в конец.
+      state.q = '';
+      state.original = '';
+      state.page = 1;
+      state.hasNext = !!document.querySelector('.feed-panel__load-more [data-feed-load-more]');
+
+      // Старые ссылки ?page=N больше не должны открывать «страницу без
+      // предыдущих постов» — возвращаем ленту к первой странице.
+      if (Number(url.searchParams.get('page')) > 1) {
+        url.searchParams.delete('page');
+        history.replaceState(null, '', url.pathname + url.search);
+        load(1, true);
+      }
+      return;
+    }
+
     state.q = q.trim().toLowerCase();
     state.original = q.trim();
     load(1, true);

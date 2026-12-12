@@ -107,6 +107,12 @@ function renderRows() {
 
 /* ---------- загрузка ---------- */
 
+function stepBackPage() {
+  // «Показать ещё» увеличивает страницу до запроса. Если запрос не удался,
+  // откатываем её, иначе следующий клик перепрыгнет неудачную страницу.
+  if (books.page > 1) books.page -= 1;
+}
+
 function load(reset) {
   if (books.loading && !reset) return;
   var seq = ++books.seq;
@@ -124,12 +130,14 @@ function load(reset) {
     if (books.more) books.more.disabled = false;
 
     if (!r.ok) {
+      if (!reset) stepBackPage();
       setStatus(tx('admin.books_load_error', 'Failed to load books') + ': ' + apiError(r));
       renderRows();
       return;
     }
     var list = listFrom(r.data, ['books']);
     if (list === null) {
+      if (!reset) stepBackPage();
       setStatus(tx('admin.books_load_error', 'Failed to load books'));
       renderRows();
       return;

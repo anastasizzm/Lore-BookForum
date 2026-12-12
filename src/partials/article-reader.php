@@ -42,7 +42,7 @@ $hasServerContent = $contentTrim !== '' && !$contentIsHtml;
       <button type="button"
               class="btn-icon article-reader__close"
               data-article-reader-close
-              aria-label="<?= $tr('common.close') ?>">
+              aria-label="<?= $tr('common.common.close') ?>">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
         </svg>
@@ -51,7 +51,7 @@ $hasServerContent = $contentTrim !== '' && !$contentIsHtml;
 
     <div class="article-reader__body article-content" data-article-reader-body>
       <?php if (!$hasServerContent): ?>
-        <p class="article-body__loading"><?= $tr('common.loading') ?></p>
+        <p class="article-body__loading"><?= $tr('common.common.loading') ?></p>
       <?php else: ?>
         <?php foreach (preg_split('/\R{2,}/u', $contentTrim) as $para): ?>
           <?php if (trim($para) === '') continue; ?>
@@ -62,7 +62,7 @@ $hasServerContent = $contentTrim !== '' && !$contentIsHtml;
 
     <div class="modal__actions">
       <button type="button" class="btn btn--secondary" data-article-reader-close>
-        <?= $tr('common.close') ?>
+        <?= $tr('common.common.close') ?>
       </button>
     </div>
   </div>

@@ -121,6 +121,12 @@ function renderRows() {
 
 /* ---------- загрузка ---------- */
 
+function stepBackPage() {
+  // «Показать ещё» увеличивает страницу до запроса. Если запрос не удался,
+  // откатываем её, иначе следующий клик перепрыгнет неудачную страницу.
+  if (articles.page > 1) articles.page -= 1;
+}
+
 function load(reset) {
   if (articles.loading && !reset) return;
   var seq = ++articles.seq;
@@ -138,12 +144,14 @@ function load(reset) {
     if (articles.more) articles.more.disabled = false;
 
     if (!r.ok) {
+      if (!reset) stepBackPage();
       setStatus(tx('admin.articles_load_error', 'Failed to load articles') + ': ' + apiError(r));
       renderRows();
       return;
     }
     var list = listFrom(r.data, ['articles']);
     if (list === null) {
+      if (!reset) stepBackPage();
       setStatus(tx('admin.articles_load_error', 'Failed to load articles'));
       renderRows();
       return;

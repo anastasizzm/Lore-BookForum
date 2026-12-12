@@ -3,7 +3,7 @@
  * admin/users — таблица пользователей админки.
  *
  * Строки рисует public/assets/js/features/admin/features/users/list.js:
- *   GET /api/system/users?include=roles&page=N&ps=20
+ *   GET /api/system/users?include=roles&page=N&ps=25
  * Роли приходят в том же ответе (include=roles), без N+1 запросов.
  * Серверного q у system users нет, поэтому поиск по Enter загружает
  * страницы system users и фильтрует их на клиенте (так видны роли,

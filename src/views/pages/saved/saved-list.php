@@ -167,7 +167,10 @@ $view->include('library-filters', [
 
 <?php else: ?>
 
-  <section class="books-panel" data-saved-page>
+  <section class="books-panel"
+           data-saved-page
+           data-initial-page="<?= $page ?>"
+           data-initial-has-next="<?= $hasNext ? '1' : '0' ?>">
 
     <div hidden data-csrf><?= $view->csrfField() ?></div>
 
@@ -229,18 +232,12 @@ $view->include('library-filters', [
       <a href="<?= $view->e($link(['q' => $q])) ?>" class="link"><?= $tr('common.saved.reload') ?></a>
     </p>
 
-    <?php if ($page > 1 || $hasNext): ?>
-      <nav class="books-panel__pager" aria-label="<?= $tr('common.saved.pagination') ?>">
-        <?php if ($page > 1): ?>
-          <a class="btn btn--secondary"
-             href="<?= $view->e($link(['q' => $q, 'page' => $page > 2 ? $page - 1 : null])) ?>"><?= $tr('common.saved.prev') ?></a>
-        <?php endif; ?>
-        <?php if ($hasNext): ?>
-          <a class="btn btn--secondary"
-             href="<?= $view->e($link(['q' => $q, 'page' => $page + 1])) ?>"><?= $tr('common.saved.next') ?></a>
-        <?php endif; ?>
-      </nav>
-    <?php endif; ?>
+    <div class="feed-panel__load-more list-load-more"
+         data-saved-more <?= $hasNext ? '' : 'hidden' ?>>
+      <button type="button" class="btn btn--secondary" data-saved-load-more>
+        <?= $tr('common.common.load_more') ?>
+      </button>
+    </div>
 
   </section>
 

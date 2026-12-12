@@ -208,7 +208,14 @@ final class SystemPermissionsService
         $items = $this->getUsers($query);
         $enriched = $this->usersContextEnricher->enrich($items->getArray(), $viewerId);
 
-        return PaginatedList::fromArray($enriched, $items->getPage(), $items->getPageSize());
+        // getUsers() уже обрезал список до pageSize и вычислил hasNext.
+        // Повторный fromArray() по обрезанному списку терял признак следующей страницы.
+        return new PaginatedList(
+            $enriched,
+            $items->getPage(),
+            $items->getPageSize(),
+            $items->hasNext()
+        );
     }
 
     public function addUser(int $userId, RoleToUserAssignmentForm $form, int $granterId): int

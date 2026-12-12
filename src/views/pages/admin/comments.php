@@ -3,7 +3,7 @@
  * admin/comments — модерация комментариев (роут /admin/posts).
  *
  * Строки рисует public/assets/js/features/admin/features/comments/list.js:
- *   GET    /api/posts?page=N&ps=20&q=…
+ *   GET    /api/posts?page=N&ps=25&q=…
  *   DELETE /api/posts/{id}
  * Поиск уходит в API только по Enter (и при очистке поля крестиком),
  * «Показать ещё» подгружает следующую страницу.
@@ -97,7 +97,11 @@ $adminBoot = static function (string $name, mixed $data): void {
     if (!is_string($json)) return;
     echo '<script type="application/json" data-admin-data="' . $name . '">' . $json . '</script>' . "\n";
 };
-$adminBoot('comments', $items ?? null);
+$commentsBoot = $items ?? null;
+if (is_array($commentsBoot) && isset($meta) && is_array($meta)) {
+    $commentsBoot = ['items' => $commentsBoot, 'meta' => $meta];
+}
+$adminBoot('comments', $commentsBoot);
 ?>
 
 <?php $view->endBlock('content'); ?>

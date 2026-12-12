@@ -179,8 +179,9 @@ $view->include('library-filters', ['mode' => 'drafts']);
       <?php endforeach; ?>
     </div>
 
-    <div class="feed-panel__load-more" data-drafts-more <?= $hasNext ? '' : 'hidden' ?>>
-      <button type="button" class="btn btn--secondary" data-drafts-load-more>
+    <div class="feed-panel__load-more list-load-more"
+         data-list-more <?= $hasNext ? '' : 'hidden' ?>>
+      <button type="button" class="btn btn--secondary" data-list-load-more>
         <?= $tr('common.common.load_more') ?>
       </button>
     </div>

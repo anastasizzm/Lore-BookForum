@@ -12,7 +12,7 @@ import { takeBootstrap } from '../../core/bootstrap.js';
 
 var usersList = {
   tbody: null, status: null, count: null, search: null, more: null,
-  query: '', page: 1, ps: 20, total: null, hasMore: false,
+  query: '', page: 1, ps: 25, total: null, hasMore: false,
   items: [], seq: 0, loading: false,
   // Block/Unblock разрешает ManageAccountOperation (system.manageAccounts),
   // а не canManage строки (это ранг/managePeople). null — правила ещё не пришли.
@@ -266,6 +266,7 @@ function usersLoad(reset) {
     st.loading = false;
     if (st.more) st.more.disabled = false;
     if (!parsed) {
+      if (!reset) st.page = Math.max(1, st.page - 1);
       setUsersStatus(tx('admin.users_load_error', 'Failed to load users') + ': ' + (error || tx('errors.common.server_error', 'Server error. Please try again later.')));
       if (reset) { st.items = []; st.total = null; st.hasMore = false; usersRender(); }
       return;

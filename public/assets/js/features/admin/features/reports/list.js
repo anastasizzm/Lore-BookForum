@@ -163,6 +163,7 @@ function load(reset) {
 
     var parsed = r.ok ? parse(r.data) : null;
     if (!parsed) {
+      if (!reset) state.page = Math.max(1, state.page - 1);
       setStatus(tx('admin.report_load_error', 'Failed to load reports') + ': ' +
         (r.ok ? tx('errors.common.server_error', 'Server error. Please try again later.') : apiError(r)));
       if (reset) { state.items = []; state.total = null; state.hasMore = false; render(); }
