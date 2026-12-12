@@ -232,12 +232,13 @@ $view->include('library-filters', [
       <a href="<?= $view->e($link(['q' => $q])) ?>" class="link"><?= $tr('common.saved.reload') ?></a>
     </p>
 
-    <div class="feed-panel__load-more list-load-more"
-         data-saved-more <?= $hasNext ? '' : 'hidden' ?>>
-      <button type="button" class="btn btn--secondary" data-saved-load-more>
-        <?= $tr('common.common.load_more') ?>
-      </button>
-    </div>
+    <?php $view->include('list-pagination', [
+        'position' => 'bottom',
+        'hasPrev'  => $page > 1,
+        'hasNext'  => $hasNext,
+        'prevAttr' => 'data-saved-prev',
+        'nextAttr' => 'data-saved-next',
+    ]); ?>
 
   </section>
 

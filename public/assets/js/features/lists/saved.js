@@ -20,8 +20,6 @@
   var grid = page.querySelector('[data-saved-grid]');
   var counter = page.querySelector('[data-saved-count]');
   var empty = page.querySelector('[data-saved-empty]');
-  var moreWrap = page.querySelector('[data-saved-more]');
-  var moreBtn = page.querySelector('[data-saved-load-more]');
   var search = document.querySelector('input[name="q"]');
   var pageNo = Number(page.getAttribute('data-initial-page') || 1) || 1;
   var hasNext = page.getAttribute('data-initial-has-next') === '1';
@@ -45,11 +43,6 @@
   // ---------- AJAX: заменяем содержимое страницы ----------
   var controller = null;
   var busy = false;
-
-  function currentUrl() {
-    // Полный URL со всеми параметрами, включая lang.
-    return location.pathname + location.search;
-  }
 
   function buildUrl(changes) {
     var url = new URL(location.href);
@@ -76,7 +69,7 @@
     // Грид
     if (newGrid) {
       if (grid) page.replaceChild(newGrid, grid);
-      else page.insertBefore(newGrid, moreWrap || null);
+      else page.appendChild(newGrid);
       grid = newGrid;
     } else if (grid) {
       grid.replaceChildren();
@@ -92,24 +85,30 @@
     // но сама шапка при AJAX не перерисовывается — синхронизируем вручную.
     syncSortControls(newPage);
 
-    // Состояние «Load more» приходит вместе с новой страницей.
+    // Состояние Previous/Next приходит вместе с новой страницей.
     pageNo = Number(newPage.getAttribute('data-initial-page') || 1) || 1;
     hasNext = newPage.getAttribute('data-initial-has-next') === '1';
-    updateMore();
+    updatePager();
 
     // «Пусто» после снятия закладок
     if (newEmpty && empty) {
       empty.hidden = newEmpty.hidden;
     }
 
-    // Обновляем URL без перезагрузки
-    history.replaceState(null, '', currentUrl());
     return true;
   }
 
-  function updateMore() {
-    if (!moreWrap) return;
-    moreWrap.hidden = !hasNext;
+  function updatePager() {
+    var showPager = pageNo > 1 || hasNext;
+    page.querySelectorAll('.list-pagination').forEach(function (nav) {
+      nav.hidden = !showPager;
+    });
+    page.querySelectorAll('[data-saved-prev]').forEach(function (btn) {
+      btn.hidden = pageNo <= 1;
+    });
+    page.querySelectorAll('[data-saved-next]').forEach(function (btn) {
+      btn.hidden = !hasNext;
+    });
   }
 
   function syncSortControls(newPage) {
@@ -131,7 +130,7 @@
     });
   }
 
-  async function refresh(url) {
+  async function refresh(url, push) {
     if (busy) return;
     busy = true;
     if (controller) controller.abort();
@@ -144,74 +143,16 @@
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
         signal: controller.signal,
       });
-
-      if (!res.ok) {
-        // При ошибке — обычный переход, но с сохранением lang.
-        location.href = url;
-        return;
-      }
-
-      var html = await res.text();
-      replacePage(html);
-      history.replaceState(null, '', url);
-    } catch (e) {
-      if (e.name !== 'AbortError') {
-        // Ошибка сети — просто переходим как обычно.
-        location.href = url;
-      }
-    } finally {
-      page.classList.remove('is-loading');
-      busy = false;
-    }
-  }
-
-  // ---------- «Load more»: добавляем следующую страницу в конец ----------
-  async function loadMore() {
-    if (busy || !hasNext) return;
-    busy = true;
-    if (controller) controller.abort();
-    controller = new AbortController();
-
-    var next = pageNo + 1;
-    var url = buildUrl({ page: next });
-
-    page.classList.add('is-loading');
-    if (moreBtn) moreBtn.disabled = true;
-    try {
-      var res = await fetch(url, {
-        credentials: 'same-origin',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        signal: controller.signal,
-      });
       if (!res.ok) throw new Error('HTTP ' + res.status);
 
       var html = await res.text();
-      var doc = new DOMParser().parseFromString(html, 'text/html');
-      var newPage = doc.querySelector('[data-saved-page]');
-      if (!newPage) throw new Error('Saved page markup is missing');
+      if (!replacePage(html)) throw new Error('Saved page markup is missing');
 
-      var newGrid = newPage.querySelector('[data-saved-grid]');
-      if (newGrid && newGrid.querySelector('.card-book')) {
-        if (!grid) {
-          grid = newGrid;
-          page.appendChild(grid);
-        } else {
-          grid.insertAdjacentHTML('beforeend', newGrid.innerHTML);
-        }
-        grid.style.display = '';
-        grid.hidden = false;
-        if (empty) empty.hidden = true;
-      }
-
-      var newCounter = newPage.querySelector('[data-saved-count]');
-      if (newCounter && counter) counter.textContent = newCounter.textContent;
-
-      pageNo = Number(newPage.getAttribute('data-initial-page') || next) || next;
-      hasNext = newPage.getAttribute('data-initial-has-next') === '1';
-      updateMore();
+      if (push) history.pushState(null, '', url);
+      else history.replaceState(null, '', url);
     } catch (e) {
       if (e.name !== 'AbortError') {
-        console.error('[saved] load more failed', e);
+        console.error('[saved] refresh failed', e);
         if (window.Messages && typeof window.Messages.show === 'function') {
           var msg = window.LoreI18n
             ? window.LoreI18n.t('errors.common.network_error')
@@ -221,7 +162,6 @@
       }
     } finally {
       page.classList.remove('is-loading');
-      if (moreBtn) moreBtn.disabled = false;
       busy = false;
     }
   }
@@ -257,10 +197,23 @@
     refresh(url.toString());
   });
 
-  // ---------- Пагинация: «Load more» ----------
-  if (moreBtn) {
-    moreBtn.addEventListener('click', loadMore);
-  }
+  // ---------- Пагинация: Previous/Next с заменой содержимого ----------
+  document.addEventListener('click', function (e) {
+    var prev = e.target.closest('[data-saved-prev]');
+    var next = e.target.closest('[data-saved-next]');
+    if (!prev && !next) return;
+    e.preventDefault();
+
+    var target = prev ? pageNo - 1 : pageNo + 1;
+    if (target < 1 || (next && !hasNext)) return;
+
+    var url = buildUrl({ page: target > 1 ? target : null });
+    refresh(url, true);
+  });
+
+  window.addEventListener('popstate', function () {
+    refresh(location.pathname + location.search, false);
+  });
 
   // ---------- Поиск (только Enter) ----------
   if (search) {
@@ -273,10 +226,4 @@
     });
   }
 
-  // Старая ссылка ?page=N: список теперь живёт на первой странице + Load more.
-  if (pageNo > 1) {
-    var firstUrl = new URL(location.href);
-    firstUrl.searchParams.delete('page');
-    refresh(firstUrl.toString());
-  }
 })();

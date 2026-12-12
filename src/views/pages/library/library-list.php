@@ -3,7 +3,7 @@ $view->extends('main');
 $tr = fn(string $key, array $p = []): string => $view->e($view->t($key, $p));
 
 // Карточки и мета приходят из контроллера роута /books или /articles.
-// Никаких догрузок через API на этой странице — всё в SSR.
+// Первая страница — SSR; Previous/Next листают страницы через API (filters.js).
 $items = $items ?? [];
 $meta  = $meta  ?? [];
 
@@ -162,12 +162,11 @@ foreach ($sort_options as $key => $text) {
     <?php endforeach; ?>
   </div>
 
-  <div class="feed-panel__load-more list-load-more"
-       data-list-more <?= $initialHasNext ? '' : 'hidden' ?>>
-    <button type="button" class="btn btn--secondary" data-list-load-more>
-      <?= $tr('common.common.load_more') ?>
-    </button>
-  </div>
+  <?php $view->include('list-pagination', [
+      'position' => 'bottom',
+      'hasPrev'  => $initialPage > 1,
+      'hasNext'  => $initialHasNext,
+  ]); ?>
 
 </section>
 
