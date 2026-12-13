@@ -15,7 +15,8 @@ $withLang = static function (string $path) use ($langQuery): string {
 
 // Из сайдбара пользователь уже авторизован: возвращаем его в ленту,
 // а не на страницу входа (см. src/partials/sidebar.php).
-$fromSidebar = ($_GET['from'] ?? '') === 'sidebar';
+$authMode = (bool) ($authMode ?? false);
+$fromSidebar = (($_GET['from'] ?? '') === 'sidebar') || $authMode;
 
 // from нужен и после POST с ошибкой валидации — сохраняем его в action.
 $formAction = $withLang($view->url('password.email.submit'));
@@ -43,7 +44,7 @@ if ($fromSidebar) {
   </header>
 
   <p class="login-card__text">
-    <?= $tr('common.auth.forgot_text') ?>
+    <?= $tr($authMode ? 'common.auth.forgot_text_auth' : 'common.auth.forgot_text') ?>
   </p>
 
   <?php
@@ -71,8 +72,9 @@ if ($fromSidebar) {
     <div class="form-field">
       <label class="visually-hidden" for="passwordEmail"><?= $tr('common.auth.email_label') ?></label>
       <input class="form-field__input" type="email" id="passwordEmail" name="email"
-             value="<?= $view->e($form['email'] ?? '') ?>"
+             value="<?= $view->e($authMode ? (string) ($email ?? '') : ($form['email'] ?? '')) ?>"
              placeholder="<?= $tr('common.auth.email_placeholder') ?>" autocomplete="email" maxlength="254"
+             <?= $authMode ? 'readonly aria-readonly="true"' : '' ?>
              aria-describedby="passwordEmailError">
       <p class="form-field__error" id="passwordEmailError" aria-live="polite"></p>
       <?php foreach (($errors['email'] ?? []) as $err): ?>

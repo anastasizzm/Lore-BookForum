@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Lib\Settings;
 
 use App\Http\Route;
+use InvalidArgumentException;
 
 final readonly class RateLimitSettings
 {
@@ -24,14 +25,33 @@ final readonly class RateLimitSettings
         $default = $rateLimit['default'] ?? [];
 
         $routes = [];
+        $groups = [];
         foreach ($rateLimit['routes'] ?? [] as $name => $config) {
             if (!is_array($config)) {
                 continue;
             }
 
+            $limit = (int) ($config['limit'] ?? 0);
+            $window = (int) ($config['window'] ?? 60);
+            $group = isset($config['group']) && is_string($config['group'])
+                ? trim($config['group'])
+                : '';
+            $group = $group !== '' ? $group : null;
+
+            if ($group !== null) {
+                $signature = $limit . ':' . $window;
+                if (isset($groups[$group]) && $groups[$group] !== $signature) {
+                    throw new InvalidArgumentException(
+                        "Rate limit group '{$group}' must use the same limit/window for every route"
+                    );
+                }
+                $groups[$group] = $signature;
+            }
+
             $routes[(string) $name] = new RateLimitRule(
-                limit: (int) ($config['limit'] ?? 0),
-                window: (int) ($config['window'] ?? 60),
+                limit: $limit,
+                window: $window,
+                group: $group,
             );
         }
 

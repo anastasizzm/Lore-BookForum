@@ -22,6 +22,29 @@ final class RedisPassResetCache implements PassResetCache
         $this->redis->setex(self::PREFIX . $userId, $ttl, $token);
     }
 
+    public function consume(int $userId, string $expectedHash): bool
+    {
+        $script = <<<'LUA'
+local current = redis.call('GET', KEYS[1])
+if not current then
+    return 0
+end
+if current ~= ARGV[1] then
+    return 0
+end
+redis.call('DEL', KEYS[1])
+return 1
+LUA;
+
+        $result = $this->redis->connection()->eval(
+            $script,
+            [self::PREFIX . $userId, $expectedHash],
+            1,
+        );
+
+        return (int) $result === 1;
+    }
+
     public function forget(int $userId): void
     {
         $this->redis->del(self::PREFIX . $userId);

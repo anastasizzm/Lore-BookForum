@@ -29,7 +29,17 @@ final class PassResetFormValidator extends Validator
         }
 
         if (strlen($item->password) < 8) {
-            $bag->add('password', [$this->translator->t("errors.account.common.min_len", [":value" => 8])]);
+            $bag->add('password', [$this->translator->t("errors.common.min_len", [":value" => 8])]);
+            $ok = false;
+        }
+
+        if (strlen($item->password) > 64) {
+            $bag->add('password', [$this->translator->t("errors.common.max_len", [":value" => 64])]);
+            $ok = false;
+        }
+
+        if ($item->password !== $item->passwordConfirm) {
+            $bag->add('password_confirm', [$this->translator->t("errors.validation.passwords_different")]);
             $ok = false;
         }
 

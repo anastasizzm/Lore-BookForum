@@ -10,6 +10,7 @@ final readonly class PassResetForm implements Form
     public function __construct(
         public string $token,
         public string $password,
+        public string $passwordConfirm,
     ) {}
 
     public static function fromInput(array $input): self
@@ -17,6 +18,7 @@ final readonly class PassResetForm implements Form
         return new self(
             token: (string) ($input['token'] ?? ''),
             password: (string) ($input['password'] ?? ''),
+            passwordConfirm: (string) ($input['password_confirm'] ?? ''),
         );
     }
 }

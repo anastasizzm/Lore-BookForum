@@ -19,6 +19,7 @@ use App\Lib\Logging\LogLevel;
 use App\Lib\Logging\Logger;
 use App\Lib\Logging\RequestContext;
 use App\Lib\Settings\RateLimitSettings;
+use App\Lib\Settings\RateLimitRule;
 use App\Lib\View;
 use App\Models\Errors\Error;
 
@@ -47,7 +48,7 @@ final class RateLimitMiddleware implements Middleware
                 'rl:'
             );
 
-            $status = $limiter->limitSilently($this->identifier($ctx));
+            $status = $limiter->limitSilently($this->identifier($ctx, $rule));
         } catch (Throwable $e) {
             // A rate limiter outage must not take the whole application down.
             $this->logger->exception($e, LogLevel::ERROR, [
@@ -82,15 +83,16 @@ final class RateLimitMiddleware implements Middleware
         return $response;
     }
 
-    private function identifier(HttpContext $ctx): string
+    private function identifier(HttpContext $ctx, RateLimitRule $rule): string
     {
         $ip = (string) ($ctx->request->server['REMOTE_ADDR'] ?? 'unknown');
-        $route = $ctx->route->name
+        $bucket = $rule->group
+            ?? $ctx->route->name
             ?? ($ctx->route->method . '_' . $ctx->route->path);
 
-        $route = preg_replace('/[^a-zA-Z0-9_.-]+/', '_', $route) ?: 'route';
+        $bucket = preg_replace('/[^a-zA-Z0-9_.-]+/', '_', $bucket) ?: 'route';
 
-        return $route . ':' . $ip;
+        return $bucket . ':' . $ip;
     }
 
     /**

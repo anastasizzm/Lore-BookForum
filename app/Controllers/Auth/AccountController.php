@@ -64,7 +64,22 @@ final class AccountController extends Controller
     {
         $redirect = $context->query('redirect');
         $redirectUrl = $this->internalRedirect(is_string($redirect) ? $redirect : null, $this->url->url('home'));
-        return $this->render('auth/password-email', ['redirectUrl' => $redirectUrl]);
+
+        $userId = (int) ($context->attribute(Constants::USER_ID_ATTR) ?? 0);
+        $authMode = $userId > 0;
+        $email = '';
+
+        if ($authMode) {
+            $credits = $this->accountService->getCredits($userId);
+            $email = $credits?->email ?? '';
+            $authMode = $email !== '';
+        }
+
+        return $this->render('auth/password-email', [
+            'redirectUrl' => $redirectUrl,
+            'authMode' => $authMode,
+            'email' => $email,
+        ]);
     }
 
     public function passwordMail(HttpContext $context) : Response 
@@ -72,22 +87,52 @@ final class AccountController extends Controller
         $formData = $context->request->body();
         $redirect = $context->query('redirect');
         $redirectUrl = $this->internalRedirect(is_string($redirect) ? $redirect : null, $this->url->url('home'));
+
+        $userId = (int) ($context->attribute(Constants::USER_ID_ATTR) ?? 0);
+        $authMode = $userId > 0;
+        $email = '';
+
+        if ($authMode) {
+            $credits = $this->accountService->getCredits($userId);
+            $email = $credits?->email ?? '';
+            $authMode = $email !== '';
+        }
+
         try{
-            $this->passResetService->startReset(MailOnlyForm::fromInput($formData), $redirectUrl);
-            return $this->render('message', ['message' => $this->translator->t("common.email.pass_msg")]);
+            if ($userId > 0) {
+                // The target account is fixed by the session. The form value is
+                // ignored so a logged-in user cannot target another account.
+                $this->passResetService->startResetForUser($userId, $redirectUrl);
+            } else {
+                $this->passResetService->startReset(MailOnlyForm::fromInput($formData), $redirectUrl);
+            }
+
+            return $this->render('message', [
+                'message' => $this->translator->t("common.email.pass_msg"),
+                'actionUrl' => $redirectUrl,
+                'actionTitle' => $this->translator->t("common.common.back"),
+            ]);
         }
         catch(ValidationException $e)
         {
-            return $this->render('auth/password-email', ['form' => $formData, 'errors' => $e->errors(), 'redirectUrl' => $redirectUrl]);
+            return $this->render('auth/password-email', [
+                'form' => $formData,
+                'errors' => $e->errors(),
+                'redirectUrl' => $redirectUrl,
+                'authMode' => $authMode,
+                'email' => $email,
+            ]);
         }
         catch(MailException $e)
         {
-            // Keep the response neutral: revealing mail-server failures (or an
-            // unknown account) allows account enumeration.
+            // Keep the response neutral for mail-server failures: the email
+            // itself has already been validated above.
             error_log('[password-reset] ' . $e->getMessage());
 
             return $this->render('message', [
                 'message' => $this->translator->t('common.email.pass_msg'),
+                'actionUrl' => $redirectUrl,
+                'actionTitle' => $this->translator->t("common.common.back"),
             ]);
         }
     }
@@ -96,7 +141,26 @@ final class AccountController extends Controller
     {
         $redirect = $context->query('redirect');
         $redirectUrl = $this->internalRedirect(is_string($redirect) ? $redirect : null, $this->url->url('home'));
-        return $this->render('auth/password-reset', ['token' => $token, 'redirectUrl' => $redirectUrl]);
+
+        try {
+            // Validate the link before showing the form. This does not consume
+            // the token, so mail clients/link scanners cannot burn it.
+            $this->passResetService->assertTokenUsable($token);
+        }
+        catch(HttpException $e)
+        {
+            return $this->withResetHeaders($this->render('message', [
+                'statusCode' => $e->getStatus(),
+                'message' => $e->getMessage(),
+                'actionUrl' => $this->url->url('password.email'),
+                'actionTitle' => $this->translator->t('common.auth.forgot_title'),
+            ], $e->getStatus()));
+        }
+
+        return $this->withResetHeaders($this->render('auth/password-reset', [
+            'token' => $token,
+            'redirectUrl' => $redirectUrl,
+        ]));
     }
 
     public function passwordReset(HttpContext $context) : Response 
@@ -107,15 +171,37 @@ final class AccountController extends Controller
 
         try{
             $this->passResetService->completeReset(PassResetForm::fromInput($formData));
-            return $this->render('message', ['message' => $this->translator->t('common.email.reset_msg'), 'actionUrl' => $redirectUrl, 'actionTitle' => $this->translator->t("common.drafts.continue")]);
+            return $this->withResetHeaders($this->render('message', [
+                'message' => $this->translator->t('common.email.reset_msg'),
+                'actionUrl' => $redirectUrl,
+                'actionTitle' => $this->translator->t("common.drafts.continue"),
+            ]));
         }
         catch(ValidationException $e)
         {
-            return $this->render('auth/password-reset', ['form' => $formData, 'errors' => $e->errors()]);
+            return $this->withResetHeaders($this->render('auth/password-reset', [
+                'form' => $formData,
+                'errors' => $e->errors(),
+                'redirectUrl' => $redirectUrl,
+            ]));
         }
         catch(HttpException $e)
         {
-            return $this->render('message', ['statusCode' => $e->getStatus(), 'message' => $e->getMessage()]);
+            return $this->withResetHeaders($this->render('message', [
+                'statusCode' => $e->getStatus(),
+                'message' => $e->getMessage(),
+                'actionUrl' => $this->url->url('password.email'),
+                'actionTitle' => $this->translator->t('common.auth.forgot_title'),
+            ], $e->getStatus()));
         }
+    }
+
+    private function withResetHeaders(Response $response) : Response
+    {
+        return $response
+            ->withHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+            ->withHeader('Pragma', 'no-cache')
+            ->withHeader('Referrer-Policy', 'no-referrer')
+            ->withHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 }

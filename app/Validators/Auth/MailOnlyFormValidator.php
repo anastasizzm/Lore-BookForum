@@ -27,6 +27,11 @@ final class MailOnlyFormValidator extends Validator
             $ok = false;
         }
 
+        if (mb_strlen($item->email) > 254) {
+            $bag->add('email', [$this->translator->t("errors.common.max_length", [":max" => 254])]);
+            $ok = false;
+        }
+
         return $ok;
     }
 }

@@ -103,6 +103,7 @@
         "username_format": "Username must be 3–30 characters and contain only letters, digits, and underscores",
         "token_empty": "Token is not provided",
         "email_format": "Invalid email format",
+        "email_not_registered": "No account is registered with this email",
         "mail_already_verified": "You have already verified the email"
     },
     "files": {

@@ -215,6 +215,7 @@
         "forgot_tab": "Reset password — Lore",
         "forgot_title": "Forgot password?",
         "forgot_text": "Enter the email you signed up with and we'll send you a link to set a new password.",
+        "forgot_text_auth": "We'll send a password reset link to the email of your account.",
         "send_link": "Send reset link",
         "back_to_sign_in": "Back to sign in",
         "newpass_tab": "Set new password — Lore",

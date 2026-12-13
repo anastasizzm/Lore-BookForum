@@ -90,6 +90,17 @@ final class UsersRepository extends Repository
         return $row === false ? null : AccountCredits::fromRow($row);
     }
 
+    public function identifyByEmail(string $email) : ?int
+    {
+        $stmt = $this->pdo()->prepare(
+            'SELECT id FROM users WHERE lower(email) = lower(:email) AND is_active LIMIT 1'
+        );
+        $stmt->execute([':email' => $email]);
+
+        $id = $stmt->fetchColumn();
+        return $id === false ? null : (int)$id;
+    }
+
     public function identifyByLogin(string $login) : ?int 
     {
         $stmt = $this->pdo()->prepare(
@@ -252,7 +263,7 @@ final class UsersRepository extends Repository
         $stmt->execute([':userId' => $userId, ':email' => $email, ':username' => $username]);
     }
 
-    public function changePassword(int $userId, string $passHash) : void 
+    public function changePassword(int $userId, string $passHash) : bool
     {
         $stmt = $this->pdo()->prepare(
             'UPDATE users SET pass_hash = :passHash
@@ -261,6 +272,8 @@ final class UsersRepository extends Repository
         );
 
         $stmt->execute([':userId' => $userId, ':passHash' => $passHash]);
+
+        return $stmt->fetchColumn() !== false;
     }
 
     public function editProfile(

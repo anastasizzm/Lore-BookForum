@@ -118,6 +118,7 @@
         "username_format": "Имя должно содержать 3–30 символов: буквы, цифры и подчёркивания",
         "token_empty": "Токен не предоставлен",
         "email_format": "Неверный формат email",
+        "email_not_registered": "Аккаунт с таким email не зарегистрирован",
         "mail_already_verified": "Вы уже подтвердили email"
     },
     "policies": {
