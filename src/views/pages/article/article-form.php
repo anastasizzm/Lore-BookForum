@@ -159,11 +159,12 @@ $toolbarFull    = ['h2', 'h3', 'bold', 'italic', 'quote', 'insertUnorderedList',
 $toolbarCompact = ['bold', 'italic', 'insertUnorderedList', 'insertOrderedList', 'link'];
 
 $richEditor = static function (
-    string $name, string $id, string $labelKey, string $placeholderKey, string $size, array $buttons
+    string $name, string $id, string $labelKey, string $placeholderKey, string $size, array $buttons,
+    bool $required = false
 ) use ($view, $tr, $val, $errorBox, $toolbarButtons): void {
     ?>
     <div class="form-field rich-editor rich-editor--<?= $view->e($size) ?>" data-rich="<?= $view->e($name) ?>">
-      <label for="<?= $view->e($id) ?>" id="<?= $view->e($id) ?>Label"><?= $tr($labelKey) ?></label>
+      <label for="<?= $view->e($id) ?>" id="<?= $view->e($id) ?>Label"><?= $tr($labelKey) ?><?php if ($required): ?><span class="form-field__required">* <?= $tr('common.required') ?></span><?php endif; ?></label>
 
       <div class="rich-editor__toolbar" data-editor-toolbar role="toolbar"
            aria-label="<?= $tr('common.articleform.toolbar') ?>">
@@ -312,7 +313,7 @@ $richEditor = static function (
           <h3 class="article-form__section-title"><?= $tr('common.articleform.section_source') ?></h3>
 
           <div class="form-field">
-            <label for="articleBookSearch"><?= $tr('common.articleform.field_book') ?></label>
+            <label for="articleBookSearch"><?= $tr('common.articleform.field_book') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
 
             <div class="book-picker" data-book-box>
               <input type="hidden" name="book" value="<?= $bookId > 0 ? $bookId : '' ?>" data-excerpt-field>
@@ -342,7 +343,7 @@ $richEditor = static function (
                  (подставляет страницы и текст фрагмента). -->
             <div class="form-row--two-cols">
               <div class="form-field">
-                <label for="articlePageStart"><?= $tr('common.articleform.field_page_start') ?></label>
+                <label for="articlePageStart"><?= $tr('common.articleform.field_page_start') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
                 <input class="form-field__input"
                        type="number"
                        min="1"
@@ -350,12 +351,13 @@ $richEditor = static function (
                        inputmode="numeric"
                        id="articlePageStart"
                        name="page_start"
+                       aria-required="true"
                        value="<?= $view->e($val('page_start')) ?>"
                        data-excerpt-field>
               </div>
 
               <div class="form-field">
-                <label for="articlePageEnd"><?= $tr('common.articleform.field_page_end') ?></label>
+                <label for="articlePageEnd"><?= $tr('common.articleform.field_page_end') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
                 <input class="form-field__input"
                        type="number"
                        min="1"
@@ -363,6 +365,7 @@ $richEditor = static function (
                        inputmode="numeric"
                        id="articlePageEnd"
                        name="page_end"
+                       aria-required="true"
                        value="<?= $view->e($val('page_end')) ?>"
                        data-excerpt-field>
               </div>
@@ -431,7 +434,7 @@ $richEditor = static function (
           <div class="article-main__fields">
 
             <div class="form-field">
-              <label for="articleTitle"><?= $tr('common.articleform.field_title') ?></label>
+              <label for="articleTitle"><?= $tr('common.articleform.field_title') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
               <input class="form-field__input"
                      type="text"
                      id="articleTitle"
@@ -439,17 +442,19 @@ $richEditor = static function (
                      value="<?= $view->e($val('title')) ?>"
                      maxlength="200"
                      autocomplete="off"
-                     required>
+                     required
+                     aria-required="true">
               <?= $errorBox('title') ?>
             </div>
 
             <div class="form-row--two-cols">
 
               <div class="form-field">
-                <label for="articleGenre"><?= $tr('common.articleform.field_genre') ?></label>
+                <label for="articleGenre"><?= $tr('common.articleform.field_genre') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
                 <select class="form-field__input article-form__select"
                         id="articleGenre"
                         name="genre"
+                        aria-required="true"
                         data-dynamic-select="genres"
                         data-selected="<?= $view->e($genreValue) ?>"
                         data-placeholder="<?= $tr('common.articleform.select_placeholder') ?>">
@@ -463,10 +468,11 @@ $richEditor = static function (
               </div>
 
               <div class="form-field">
-                <label for="articleType"><?= $tr('common.articleform.field_type') ?></label>
+                <label for="articleType"><?= $tr('common.articleform.field_type') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
                 <select class="form-field__input article-form__select"
                         id="articleType"
                         name="type"
+                        aria-required="true"
                         data-dynamic-select="types"
                         data-selected="<?= $view->e($typeValue) ?>"
                         data-placeholder="<?= $tr('common.articleform.select_placeholder') ?>">
@@ -543,7 +549,7 @@ $richEditor = static function (
 
         <div data-standalone-only <?= $mode === 'excerpt' ? 'hidden' : '' ?>>
           <?php $richEditor('content', 'articleContent', 'common.articleform.field_content',
-                            'common.articleform.content_ph', 'lg', $toolbarFull); ?>
+                            'common.articleform.content_ph', 'lg', $toolbarFull, true); ?>
         </div>
 
         <!-- Действия. «Create draft» сохраняет черновик и открывает страницу статьи;

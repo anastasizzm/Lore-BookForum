@@ -354,7 +354,7 @@ $categoryValue = $val('categoryId', $bookCategoryId);
         <?php endif; ?>
 
         <div class="form-field">
-          <label for="bookTitle"><?= $tr('common.bookform.field_title') ?></label>
+          <label for="bookTitle"><?= $tr('common.bookform.field_title') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
           <input class="form-field__input"
                  type="text"
                  id="bookTitle"
@@ -362,14 +362,15 @@ $categoryValue = $val('categoryId', $bookCategoryId);
                  value="<?= $view->e($val('title', $fromBook('title'))) ?>"
                  maxlength="200"
                  autocomplete="off"
-                 required>
+                 required
+                 aria-required="true">
           <?= $errorBox('title') ?>
         </div>
 
         <div class="form-row--two-cols">
 
           <div class="form-field">
-            <label for="bookGenre"><?= $tr('common.bookform.field_genre') ?></label>
+            <label for="bookGenre"><?= $tr('common.bookform.field_genre') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
             <!-- Выпадающий список жанров: справочник GET /api/additional/genres
                  наполняет book-form.js (initCatalogSelect); выбор ОДИН — бэкенд
                  хранит ровно один genreId (int > 0). Select сам несёт name и
@@ -377,6 +378,7 @@ $categoryValue = $val('categoryId', $bookCategoryId);
             <select class="form-field__input book-form__select"
                     id="bookGenre"
                     name="genreId"
+                    aria-required="true"
                     data-catalog-select="genres"
                     data-placeholder="<?= $tr('common.bookform.select_placeholder') ?>">
               <?php if ((string) $genreValue !== ''): ?>
@@ -389,12 +391,13 @@ $categoryValue = $val('categoryId', $bookCategoryId);
           </div>
 
           <div class="form-field">
-            <label for="bookCategory"><?= $tr('common.bookform.field_category') ?></label>
+            <label for="bookCategory"><?= $tr('common.bookform.field_category') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
             <!-- Выпадающий список категорий: GET /api/additional/categories,
                  выбор один (см. комментарий к жанру выше). -->
             <select class="form-field__input book-form__select"
                     id="bookCategory"
                     name="categoryId"
+                    aria-required="true"
                     data-catalog-select="categories"
                     data-placeholder="<?= $tr('common.bookform.select_placeholder') ?>">
               <?php if ((string) $categoryValue !== ''): ?>
@@ -413,7 +416,7 @@ $categoryValue = $val('categoryId', $bookCategoryId);
           <!-- Издательство и объём — обязательные поля BookForm
                (publisher: 1..255, pages: int > 0). -->
           <div class="form-field">
-            <label for="bookPublisher"><?= $tr('common.bookform.field_publisher') ?></label>
+            <label for="bookPublisher"><?= $tr('common.bookform.field_publisher') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
             <input class="form-field__input"
                    type="text"
                    id="bookPublisher"
@@ -422,12 +425,13 @@ $categoryValue = $val('categoryId', $bookCategoryId);
                    maxlength="255"
                    autocomplete="off"
                    placeholder="<?= $tr('common.bookform.field_publisher_ph') ?>"
-                   required>
+                   required
+                   aria-required="true">
             <?= $errorBox('publisher') ?>
           </div>
 
           <div class="form-field">
-            <label for="bookPages"><?= $tr('common.bookform.field_pages') ?></label>
+            <label for="bookPages"><?= $tr('common.bookform.field_pages') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
             <input class="form-field__input"
                    type="number"
                    id="bookPages"
@@ -438,7 +442,8 @@ $categoryValue = $val('categoryId', $bookCategoryId);
                    inputmode="numeric"
                    autocomplete="off"
                    placeholder="<?= $tr('common.bookform.field_pages_ph') ?>"
-                   required>
+                   required
+                   aria-required="true">
             <?= $errorBox('pages') ?>
           </div>
 
@@ -557,7 +562,7 @@ $categoryValue = $val('categoryId', $bookCategoryId);
              У input НЕТ name: файлы уходят отдельными запросами
              POST /api/files/upload (category=book) → contentIds[]. -->
         <div class="form-field" data-files-field>
-          <label for="bookFiles"><?= $tr('common.bookform.field_file') ?></label>
+          <label for="bookFiles"><?= $tr('common.bookform.field_file') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
 
           <div class="file-upload" data-file-upload>
             <!-- Нативная строка браузера не переводится: скрытый input +

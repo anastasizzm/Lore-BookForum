@@ -4,6 +4,7 @@
     "save": "Save",
     "revert": "Revert",
     "cancel": "Cancel",
+    "required": "required",
     "common": {
         "loading": "Loading…",
         "back": "Back",

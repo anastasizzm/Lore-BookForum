@@ -24,6 +24,12 @@ final class ArticleFormValidator extends PublicationFormValidator
     {
         $ok = parent::validate($item, $bag);
 
+        if ($item->typeId < 1)
+        {
+            $bag->add('typeId', [$this->translator->t("errors.common.min", [':value' => 1])]);
+            $ok = false;
+        }
+
         if ($item->book !== NULL)
         {
             $book = $item->book;

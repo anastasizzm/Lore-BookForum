@@ -21,8 +21,10 @@ readonly class PublicationForm implements Form
     {
         return new self(
             title: QueryParser::string($input, 'title'),
-            description: QueryParser::string($input, 'description'),
-            authorNotes: QueryParser::string($input, 'authorNotes'),
+            // Аннотация и заметки автора необязательны (0..4000 / 0..2000):
+            // пустая строка и отсутствие ключа допустимы.
+            description: QueryParser::optionalString($input, 'description') ?? '',
+            authorNotes: QueryParser::optionalString($input, 'authorNotes') ?? '',
             genreId: QueryParser::positiveInt($input, 'genreId'),
             iconId: QueryParser::optionalUuid($input, 'iconId')
         );
