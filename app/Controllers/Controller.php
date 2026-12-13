@@ -36,20 +36,44 @@ abstract class Controller
     }
 
     /**
-     * Accept only an internal absolute path ("/books/1"), never a full URL,
-     * protocol-relative URL ("//evil"), backslashes or CR/LF.
+     * Accept only an internal absolute path ("/books/1?page=2"), never a full
+     * URL, protocol-relative URL ("//evil"), backslashes, control chars or
+     * their percent-encoded variants.
      */
     protected function internalRedirect(?string $redirect, string $fallback): string
     {
         if ($redirect === null) return $fallback;
 
         $redirect = trim($redirect);
-
         if ($redirect === '' || $redirect[0] !== '/') return $fallback;
         if (str_starts_with($redirect, '//')) return $fallback;
-        if (str_contains($redirect, '\\') || str_contains($redirect, "\r") || str_contains($redirect, "\n")) {
+
+        // Decode once before checking: %2f%2f, %5c and %0d%0a must not become
+        // a protocol-relative path, a Windows separator or header injection.
+        $decoded = rawurldecode($redirect);
+        if ($decoded === '' || $decoded[0] !== '/') return $fallback;
+        if (str_starts_with($decoded, '//')) return $fallback;
+        if (preg_match('/[\x00-\x1F\x7F\\\\]/', $decoded)) return $fallback;
+
+        $parts = parse_url($redirect);
+        if ($parts === false) return $fallback;
+
+        foreach (['scheme', 'host', 'user', 'pass'] as $key) {
+            if (isset($parts[$key])) return $fallback;
+        }
+
+        $path = $parts['path'] ?? '';
+        if ($path === '' || $path[0] !== '/' || str_starts_with($path, '//')) return $fallback;
+
+        $decodedPath = rawurldecode($path);
+        if ($decodedPath === '' || $decodedPath[0] !== '/' || str_starts_with($decodedPath, '//')) {
             return $fallback;
         }
+        if (preg_match('/[\x00-\x1F\x7F\\\\]/', $decodedPath)) return $fallback;
+
+        // Auth/API pages are not useful post-login destinations and can loop.
+        if ($path === '/auth' || str_starts_with($path, '/auth/')) return $fallback;
+        if ($path === '/api' || str_starts_with($path, '/api/')) return $fallback;
 
         return $redirect;
     }

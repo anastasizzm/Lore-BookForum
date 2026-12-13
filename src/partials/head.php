@@ -23,6 +23,8 @@
   <script src="<?= $view->asset('js/core/global/i18n.js') ?>"></script>
   <script src="<?= $view->asset('js/core/global/messages.js') ?>"></script>
   <script src="<?= $view->asset('js/core/global/csrf.js') ?>"></script>
+  <!-- API 401 -> login, with the current page preserved in ?redirect=. -->
+  <script src="<?= $view->asset('js/core/global/auth-redirect.js') ?>"></script>
   <!-- rules.js -> window.LoreRules: Common Rules бэка (/api/publications/rules,
        /api/posts/rules, /api/system/rules). Нужен везде:
        permissions.js — надстройка над window.LoreRules (кнопки Edit / Delete /

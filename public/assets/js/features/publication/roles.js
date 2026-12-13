@@ -47,7 +47,10 @@ window.LoreRoles = (function () {
   // Системные /api/system/users|roles стоят под AnySystemOperation —
   // обычный автор публикации получает на них 403.
   var USERS_CATALOG_URL = '/api/users?ps=50';
-  var ROLES_CATALOG_URL = '/api/additional/roles?ps=50';
+  // Публикации должны видеть и публичные, и приватные роли из «All roles».
+  // status=all задан явно, чтобы смена дефолта на бэкенде не скрыла приватные роли.
+  var ROLES_CATALOG_URL = '/api/additional/roles?ps=50&status=public';
+  var ROLES_CATALOG_MAX_PAGES = 20;
 
   /**
    * Ключи pubPermissions (бэк: PublicationAccessRules::toArray).
@@ -1121,6 +1124,32 @@ window.LoreRoles = (function () {
     });
   }
 
+  /**
+   * Загружает каталог ролей постранично (ps=50), чтобы приватные роли
+   * не терялись после первых 50 записей. seq отбрасывает устаревшие ответы.
+   */
+  function fetchRoleCatalog(query, seq) {
+    var add = st.add;
+    var acc = [];
+
+    function loadPage(page) {
+      var url = ROLES_CATALOG_URL + '&page=' + page +
+        (query ? '&q=' + encodeURIComponent(query) : '');
+      return request('GET', url).then(function (res) {
+        if (seq !== add.roleSeq) return { stale: true };
+        if (res.kind !== 'ok') {
+          return { items: acc.length ? acc : null, error: res };
+        }
+        acc = acc.concat((mapList(res.data, normalizeRole) || []).filter(isAddableRole));
+        var hasNext = !!(res.data && res.data.meta && res.data.meta.hasNext);
+        if (hasNext && page < ROLES_CATALOG_MAX_PAGES) return loadPage(page + 1);
+        return { items: acc };
+      });
+    }
+
+    return loadPage(1);
+  }
+
   function loadRoleCatalog() {
     var add = st.add;
 
@@ -1134,12 +1163,14 @@ window.LoreRoles = (function () {
     }
 
     add.loadingRoles = true;
+    var seq = ++add.roleSeq;
     renderAddResults();
 
-    return request('GET', ROLES_CATALOG_URL).then(function (res) {
+    return fetchRoleCatalog('', seq).then(function (result) {
+      if (seq !== add.roleSeq || !result || result.stale) return;
       add.loadingRoles = false;
-      if (res.kind === 'ok') {
-        add.catalogRoles = (mapList(res.data, normalizeRole) || []).filter(isAddableRole);
+      if (result.items && result.items.length) {
+        add.catalogRoles = result.items;
         add.roleFallback = false;
       } else {
         // Каталога нет — предлагаем роли, уже привязанные к публикации
@@ -1173,12 +1204,12 @@ window.LoreRoles = (function () {
     add.loadingRoles = true;
     renderAddResults();
 
-    var url = ROLES_CATALOG_URL + (q ? '&q=' + encodeURIComponent(q) : '');
-    return request('GET', url).then(function (res) {
-      if (seq !== add.roleSeq) return;
+    return fetchRoleCatalog(q, seq).then(function (result) {
+      if (seq !== add.roleSeq || !result || result.stale) return;
       add.loadingRoles = false;
-      if (res.kind === 'ok') {
-        add.roleResults = (mapList(res.data, normalizeRole) || []).filter(isAddableRole);
+      if (result.items && result.items.length) {
+        add.roleResults = result.items;
+        if (!q) add.catalogRoles = result.items;
       } else {
         add.roleResults = (add.catalogRoles || [])
           .filter(function (role) { return matchQuery(role, q); });

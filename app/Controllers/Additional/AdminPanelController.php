@@ -53,7 +53,7 @@ final class AdminPanelController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($userId);
         return $this->render('admin/dashboard', [
@@ -70,7 +70,7 @@ final class AdminPanelController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         if ($this->reportsService->canBlockUsers($userId)) {
             return Response::redirect($this->url->url('admin.reports.users'));
@@ -104,7 +104,7 @@ final class AdminPanelController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $can = match ($type) {
             ReportTarget::User => $this->reportsService->canBlockUsers($userId),
@@ -127,7 +127,7 @@ final class AdminPanelController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($userId);
         try{
@@ -155,7 +155,7 @@ final class AdminPanelController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($userId);
         try{
@@ -183,7 +183,7 @@ final class AdminPanelController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($userId);
         try{
@@ -211,7 +211,7 @@ final class AdminPanelController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($userId);
         try{
@@ -239,7 +239,7 @@ final class AdminPanelController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($userId);
         $items = $this->permissionsService->getRolesWithContext($userId);
@@ -253,7 +253,7 @@ final class AdminPanelController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($userId);
         $q = $context->request->query;

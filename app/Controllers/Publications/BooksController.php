@@ -48,7 +48,7 @@ final class BooksController extends Controller
     public function list(HttpContext $context){
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $q = $context->request->query;
         $filterState = QueryParser::optionalString($q, 'f') ?? 'closed';
@@ -88,7 +88,7 @@ final class BooksController extends Controller
     public function adminList(HttpContext $context){
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $q = $context->request->query;
         $userContext = $this->usersService->loadContext($userId);
@@ -126,7 +126,7 @@ final class BooksController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $q = $context->request->query;
         $filterState = QueryParser::optionalString($q, 'f') ?? 'closed';
@@ -166,7 +166,7 @@ final class BooksController extends Controller
     public function savedList(HttpContext $context){
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $q = $context->request->query;
         $filterState = QueryParser::optionalString($q, 'f') ?? 'closed';
@@ -208,7 +208,7 @@ final class BooksController extends Controller
         $bookId = RouteParamParser::positiveInt(['b' => $bookId], 'b');
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $propsQ = PropertiesQuery::fromRaw("creator+genre+category+owner");
 
@@ -244,7 +244,7 @@ final class BooksController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($userId);
         return $this->render('book/book-form', [
@@ -256,7 +256,7 @@ final class BooksController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $formData = $context->request->body();
         try{
@@ -281,7 +281,7 @@ final class BooksController extends Controller
         $bookId = RouteParamParser::positiveInt(['b' => $bookId], 'b');
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if ($userId === null) {
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
         }
 
         $format = QueryParser::optionalEnum(

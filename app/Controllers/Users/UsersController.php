@@ -55,7 +55,7 @@ final class UsersController extends Controller
 
         $currentUserId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($currentUserId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($currentUserId);
         $userData = $this->usersService->retrieve($userId);
@@ -71,7 +71,7 @@ final class UsersController extends Controller
 
         $currentUserId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($currentUserId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($currentUserId);
         $userData = $this->usersService->retrieve($userId);
@@ -87,7 +87,7 @@ final class UsersController extends Controller
 
         $currentUserId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($currentUserId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $formData = $context->request->body();
 
@@ -106,7 +106,7 @@ final class UsersController extends Controller
 
         $currentUserId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($currentUserId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $formData = $context->request->body();
 
@@ -163,7 +163,7 @@ final class UsersController extends Controller
 
         $currentUserId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($currentUserId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $q = $context->request->query;
         $filterState = QueryParser::optionalString($q, 'f') ?? 'closed';
@@ -206,7 +206,7 @@ final class UsersController extends Controller
 
         $currentUserId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($currentUserId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $q = $context->request->query;
         $filterState = QueryParser::optionalString($q, 'f') ?? 'closed';
