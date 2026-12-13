@@ -1,11 +1,13 @@
 "use strict";
 
 import { t } from '../../core/i18n.js';
+import { createSubmitLock } from '../../core/submit-lock.js';
 import { LoreValidators } from './validators.js';
 
 function initPasswordEmailPage() {
   const form = document.getElementById("passwordEmailForm");
   if (!form) return;
+  const submitLock = createSubmitLock(form);
 
   const email = document.getElementById("passwordEmail");
   let submitAttempted = false;
@@ -35,11 +37,17 @@ function initPasswordEmailPage() {
   email.addEventListener("input", () => { if (submitAttempted) validateEmail(); });
 
   form.addEventListener("submit", (event) => {
+    if (submitLock.isLocked()) {
+      event.preventDefault();
+      return;
+    }
     submitAttempted = true;
     if (!validateEmail()) {
       event.preventDefault();
       showErrors();
+      return;
     }
+    if (!submitLock.lock()) event.preventDefault();
   });
 }
 

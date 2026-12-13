@@ -1,11 +1,13 @@
 "use strict";
 
 import { t } from '../../core/i18n.js';
+import { createSubmitLock } from '../../core/submit-lock.js';
 import { LoreValidators } from './validators.js';
 
 function initPasswordResetPage() {
   const form = document.getElementById("passwordResetForm");
   if (!form) return;
+  const submitLock = createSubmitLock(form);
 
   const password = document.getElementById("resetPassword");
   const passwordConfirm = document.getElementById("resetPasswordConfirm");
@@ -55,13 +57,19 @@ function initPasswordResetPage() {
   passwordConfirm.addEventListener("input", () => { if (submitAttempted) validatePasswordConfirm(); });
 
   form.addEventListener("submit", (event) => {
+    if (submitLock.isLocked()) {
+      event.preventDefault();
+      return;
+    }
     submitAttempted = true;
     const passwordOk = validatePassword();
     const confirmOk = validatePasswordConfirm();
     if (!passwordOk || !confirmOk) {
       event.preventDefault();
       showErrors();
+      return;
     }
+    if (!submitLock.lock()) event.preventDefault();
   });
 }
 

@@ -38,7 +38,7 @@ $withLang = static function (string $path) use ($langQuery): string {
     <?= $view->csrfField() ?>
 
     <div class="form-field">
-      <label class="login-form__label" for="registerEmail"><?= $tr('common.auth.email_label') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
+      <label class="visually-hidden" for="registerEmail"><?= $tr('common.auth.email_label') ?></label>
       <input class="form-field__input" type="email" id="registerEmail" name="email"
              value="<?= $view->e($form['email'] ?? '') ?>"
              placeholder="<?= $tr('common.auth.email_placeholder') ?>" autocomplete="email" maxlength="254"
@@ -52,7 +52,7 @@ $withLang = static function (string $path) use ($langQuery): string {
     </div>
 
     <div class="form-field">
-      <label class="login-form__label" for="registerUsername"><?= $tr('common.auth.username_label') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
+      <label class="visually-hidden" for="registerUsername"><?= $tr('common.auth.username_label') ?></label>
       <input class="form-field__input" type="text" id="registerUsername" name="username"
              value="<?= $view->e($form['username'] ?? '') ?>"
              placeholder="<?= $tr('common.auth.username_placeholder') ?>" autocomplete="username" maxlength="30"
@@ -66,7 +66,7 @@ $withLang = static function (string $path) use ($langQuery): string {
     </div>
 
     <div class="form-field">
-      <label class="login-form__label" for="registerName"><?= $tr('common.auth.name_label') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
+      <label class="visually-hidden" for="registerName"><?= $tr('common.auth.name_label') ?></label>
       <input class="form-field__input" type="text" id="registerName" name="name"
              value="<?= $view->e($form['name'] ?? '') ?>"
              placeholder="<?= $tr('common.auth.name_placeholder') ?>" autocomplete="given-name" maxlength="64"
@@ -80,7 +80,7 @@ $withLang = static function (string $path) use ($langQuery): string {
     </div>
 
     <div class="form-field">
-      <label class="login-form__label" for="registerSurname"><?= $tr('common.auth.surname_label') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
+      <label class="visually-hidden" for="registerSurname"><?= $tr('common.auth.surname_label') ?></label>
       <input class="form-field__input" type="text" id="registerSurname" name="surname"
              value="<?= $view->e($form['surname'] ?? '') ?>"
              placeholder="<?= $tr('common.auth.surname_placeholder') ?>" autocomplete="family-name" maxlength="64"
@@ -94,7 +94,7 @@ $withLang = static function (string $path) use ($langQuery): string {
     </div>
 
     <div class="form-field form-field--password">
-      <label class="login-form__label" for="registerPassword"><?= $tr('common.auth.password_label') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
+      <label class="visually-hidden" for="registerPassword"><?= $tr('common.auth.password_label') ?></label>
       <input class="form-field__input" type="password" id="registerPassword" name="password"
              placeholder="<?= $tr('common.auth.password_placeholder') ?>" autocomplete="new-password" maxlength="64"
              required
@@ -128,7 +128,7 @@ $withLang = static function (string $path) use ($langQuery): string {
     </div>
 
     <div class="form-field form-field--password">
-      <label class="login-form__label" for="registerPasswordConfirm"><?= $tr('common.auth.password_repeat_label') ?><span class="form-field__required">* <?= $tr('common.required') ?></span></label>
+      <label class="visually-hidden" for="registerPasswordConfirm"><?= $tr('common.auth.password_repeat_label') ?></label>
       <input class="form-field__input" type="password" id="registerPasswordConfirm" name="password_confirm"
              placeholder="<?= $tr('common.auth.password_repeat_placeholder') ?>" autocomplete="new-password" maxlength="64"
              required
