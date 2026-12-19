@@ -1,0 +1,8 @@
+$kind: http-request
+method: POST
+url: "{{base_url}}/api/articles/{{articleId}}/save"
+headers:
+  x-csrf-token: "{{csrf_token}}"
+order: 5000
+pathVariables:
+  articleId: "1"

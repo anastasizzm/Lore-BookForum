@@ -1,0 +1,10 @@
+$kind: collection
+variables:
+  postId: ""
+  articleId: ""
+  bookId: ""
+  userId: ""
+  fileId: ""
+  roleId: ""
+  genreId: ""
+  langId: ""

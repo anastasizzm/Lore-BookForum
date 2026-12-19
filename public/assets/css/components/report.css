@@ -1,0 +1,67 @@
+/* ============================================
+   REPORT DIALOG — окно жалобы на пользователя/пост/публикацию
+   ============================================ */
+
+.report-modal__dialog {
+  max-width: 520px;
+  width: calc(100% - 2 * var(--space-4));
+}
+
+.report-modal__target {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-overlay);
+  color: var(--color-text-muted);
+  font-size: var(--fs-small);
+  word-break: break-word;
+}
+
+.report-modal__reasons {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.report-modal__legend {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-medium);
+  color: var(--color-text);
+}
+
+.report-modal__reason {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  cursor: pointer;
+  font-size: var(--fs-body);
+  color: var(--color-text);
+}
+
+.report-modal__reason input {
+  margin-top: 3px;
+  flex: 0 0 auto;
+  accent-color: var(--color-danger, #b91c1c);
+}
+
+.report-modal__message {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+.report-modal__message .form-field__input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-top: var(--space-3);
+  font-size: var(--fs-small);
+}
+
+.report-modal__error {
+  min-height: 1.2em;
+  margin: 0 0 var(--space-2);
+  color: var(--color-danger, #b91c1c);
+  font-size: var(--fs-small);
+}

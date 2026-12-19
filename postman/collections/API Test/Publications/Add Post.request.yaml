@@ -1,0 +1,14 @@
+$kind: http-request
+method: POST
+url: "{{base_url}}/api/posts"
+order: 8000
+headers:
+  Content-Type: application/json
+  x-csrf-token: "{{csrf_token}}"
+body:
+  type: json
+  content: |-
+    {
+      "publicationId": 1,
+      "content": "Very good book"
+    }

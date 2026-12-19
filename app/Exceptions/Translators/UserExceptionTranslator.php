@@ -1,0 +1,109 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Exceptions\Translators;
+
+use App\Exceptions\Translators\Translator as ExceptionTranslator;
+use App\Exceptions\ValidationException;
+use App\Extensions\PdoExtensions;
+use App\Lib\I18n\Translator as I18n;
+use PDOException;
+use Throwable;
+
+final class UserExceptionTranslator extends ExceptionTranslator
+{
+    private const FK = [
+        'profiles_user_id_fkey'   => ['user_id', 'errors.common.not_exists'],
+        'profiles_icon_id_fkey'   => ['icon_id', 'errors.common.not_exists'],
+        'users_rules_user_id_fkey'=> ['user_id', 'errors.common.not_exists'],
+    ];
+
+    private const UNIQUE = [
+        'users_pkey'                 => ['id',       'errors.account.id_exists'],
+        'uq_users_username_lower'    => ['username', 'errors.account.username_exists'],
+        'uq_users_email_lower'       => ['email',    'errors.account.email_exists'],
+        'profiles_pkey'              => ['id',       'errors.account.id_exists'],
+        'profiles_user_id_key'       => ['user_id',  'errors.account.profile_exists'],
+        'users_rules_pkey'           => ['id',       'errors.account.rule_exists'],
+    ];
+
+    private const CHECK = [
+        'users_username_check' => [
+            'username',
+            'errors.users.username_format',
+        ],
+    ];
+
+    private const NOT_NULL = [
+        'username'  => ['username',  'errors.common.required'],
+        'email'     => ['email',     'errors.common.required'],
+        'pass_hash' => ['pass_hash', 'errors.common.required'],
+        'name'      => ['name',    'errors.common.required'],
+        'surname'   => ['surname', 'errors.common.required'],
+        'icon_id'   => ['icon_id', 'errors.common.required'],
+        'user_id'   => ['user_id', 'errors.common.required'],
+    ];
+
+    public function __construct(
+        I18n $translator
+    ){
+        parent::__construct($translator);
+    }
+
+    public function translate(PDOException $e): Throwable
+    {
+        return match ($e->getCode()) {
+            '23503' => $this->fk($e),
+            '23505' => $this->unique($e),
+            '23514' => $this->check($e),
+            '23502' => $this->notNull($e),
+            default => $e,
+        };
+    }
+
+    private function fk(PDOException $e): Throwable
+    {
+        $constraint = PdoExtensions::extractConstraintName($e->getMessage());
+        if ($constraint === null) return $e;
+        
+        $entry = self::FK[$constraint] ?? null;
+        if ($entry === null) return $e;
+
+        return $this->raiseException($entry);
+    }
+
+    private function unique(PDOException $e): Throwable
+    {
+        $constraint = PdoExtensions::extractConstraintName($e->getMessage());
+        if ($constraint === null) return $e;
+
+        $entry = self::UNIQUE[$constraint] ?? null;
+        if ($entry === null) return $e;
+
+        return $this->raiseException($entry);
+    }
+
+    private function check(PDOException $e): Throwable
+    {
+        $constraint = PdoExtensions::extractConstraintName($e->getMessage());
+        if ($constraint === null) return $e;
+
+        $entry = self::CHECK[$constraint] ?? null;
+        if ($entry === null) return $e;
+
+        return $this->raiseException($entry);
+    }
+
+    private function notNull(PDOException $e): Throwable
+    {
+        if (!preg_match('/column "([^"]+)"/', $e->getMessage(), $m)) {
+            return $e;
+        }
+
+        $column = $m[1];
+        $entry  = self::NOT_NULL[$column] ?? null;
+        if ($entry === null) return $e;
+
+        return $this->raiseException($entry);
+    }
+}

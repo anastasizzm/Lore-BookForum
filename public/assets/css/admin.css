@@ -1,0 +1,30 @@
+/* ============================================
+   ADMIN — стили админки. Манифест: порядок @import = порядок каскада.
+   Подключается страницами src/views/pages/admin/* через head_extra.
+   Структура: css/admin/{base,components,pages}/ + responsive.css
+   ============================================ */
+
+@import url("admin/base/tokens.css");
+
+/* components */
+@import url("admin/components/toolbar.css");
+@import url("admin/components/table.css");
+@import url("admin/components/badge.css");
+@import url("admin/components/actions.css");
+@import url("admin/components/segmented.css");
+@import url("admin/components/icon-button.css");
+@import url("admin/components/modal-scroll.css");
+
+/* pages */
+@import url("admin/pages/dashboard.css");
+@import url("admin/pages/dictionary.css");
+@import url("admin/pages/roles.css");
+@import url("admin/pages/roles-dnd.css");
+@import url("admin/pages/role-create.css");
+@import url("admin/pages/users.css");
+@import url("admin/pages/reports.css");
+
+/* адаптив — ВСЕГДА последним */
+@import url("admin/responsive.css");
+
+/* legacy (не используется): admin/_legacy/role-list.css */
