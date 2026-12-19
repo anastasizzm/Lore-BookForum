@@ -47,21 +47,6 @@ $searchQuery = $q['q'] ?? '';
 $page    = max(1, (int) ($meta['page'] ?? 1));
 $hasNext = (bool) ($meta['hasNext'] ?? false);
 
-// Ссылка пагинации: сохраняет поиск/фильтр текущего query, подменяет page;
-// lang добавляет $withLang, поэтому из $q его убираем
-$link = static function (?int $pageN) use ($q, $userId, $isArticles, $withLang): string {
-    $params = $q;
-    unset($params['lang']);
-    if ($pageN === null) {
-        unset($params['page']);
-    } else {
-        $params['page'] = $pageN;
-    }
-    $base = '/users/' . $userId . ($isArticles ? '/articles' : '/books');
-    $qs = http_build_query($params);
-    return $withLang($base . ($qs !== '' ? '?' . $qs : ''));
-};
-
 // Имя параметра, которым API (/api/books, /api/articles) фильтрует публикации по автору.
 // API читает именно ?creator=<id>; при неверном имени filters.js увидит чужие
 // публикации в ответе. Полную перезагрузку страницы в этом случае не делаем —
@@ -115,7 +100,9 @@ $view->include('library-filters', [
          data-list-hydrate
          data-list-user="<?= (int) $userId ?>"
          data-list-user-param="<?= $view->e($apiUserParam) ?>"
-         data-list-name="<?= $view->e($userName) ?>">
+         data-list-name="<?= $view->e($userName) ?>"
+         data-initial-page="<?= $page ?>"
+         data-initial-has-next="<?= $hasNext ? '1' : '0' ?>">
 
   <header class="books-panel__head">
     <div class="books-panel__title-wrap">
@@ -199,18 +186,12 @@ $view->include('library-filters', [
       <?php endforeach; ?>
     </div>
 
-  <?php if ($page > 1 || $hasNext): ?>
-    <nav class="books-panel__pager" aria-label="<?= $tr('common.common.pagination') ?>">
-      <?php if ($page > 1): ?>
-        <a class="btn btn--secondary"
-           href="<?= $view->e($link($page > 2 ? $page - 1 : null)) ?>"><?= $tr('common.common.prev') ?></a>
-      <?php endif; ?>
-      <?php if ($hasNext): ?>
-        <a class="btn btn--secondary"
-           href="<?= $view->e($link($page + 1)) ?>"><?= $tr('common.common.next') ?></a>
-      <?php endif; ?>
-    </nav>
-  <?php endif; ?>
+  <div class="feed-panel__load-more list-load-more"
+       data-list-more <?= $hasNext ? '' : 'hidden' ?>>
+    <button type="button" class="btn btn--secondary" data-list-load-more>
+      <?= $tr('common.common.load_more') ?>
+    </button>
+  </div>
 
 </section>
 

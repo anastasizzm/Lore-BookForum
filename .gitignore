@@ -33,5 +33,6 @@ $RECYCLE.BIN/
 *.lnk
 
 /vendor/
+.osp/
 
 # pdf.js is vendored in public/assets/js/pdfjs (see README there).

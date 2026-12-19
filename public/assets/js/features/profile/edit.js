@@ -46,6 +46,7 @@ import { request } from '../../core/http.js';
     if (!endpoint) { console.warn('[profile-edit] form without data-endpoint — skipped'); return; }
 
     var fieldErrors = {};
+    var submitting = false;
     function getField(name)   { return form.querySelector('[name="' + name + '"]'); }
     function getErrorEl(name) { return form.querySelector('[data-error-for="' + name + '"]'); }
 
@@ -161,6 +162,7 @@ import { request } from '../../core/http.js';
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (submitting) return;
       clearAllErrors();
 
       if (!validateAll()) {
@@ -176,6 +178,7 @@ import { request } from '../../core/http.js';
       var userId = extractUserId();
       if (!userId) { notify(t('errors.common.user_id_missing')); return; }
 
+      submitting = true;
       var submitBtn = form.querySelector('button[type="submit"]');
       var originalText = submitBtn ? submitBtn.textContent : '';
       if (submitBtn) {
@@ -184,6 +187,7 @@ import { request } from '../../core/http.js';
       }
 
       function resetButton() {
+        submitting = false;
         if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalText; }
       }
 

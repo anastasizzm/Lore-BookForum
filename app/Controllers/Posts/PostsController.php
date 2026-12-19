@@ -33,7 +33,7 @@ final class PostsController extends Controller
     public function list(HttpContext $context){
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($userId);
         $q = $context->request->query;
@@ -66,7 +66,7 @@ final class PostsController extends Controller
     public function adminList(HttpContext $context){
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($userId);
         $q = $context->request->query;

@@ -10,6 +10,8 @@ use App\Services\Auth\EmailVerificationService;
 
 use App\Models\Email;
 use App\Models\Auth\AuthCredits;
+use App\Models\Auth\AccountCredits;
+use App\Cache\Auth\PassResetCache;
 
 use App\Lib\Jwt;
 use App\Lib\I18n\Translator;
@@ -35,8 +37,14 @@ final class AccountService
         private readonly UserExceptionTranslator $exceptionTranslator,
         private readonly EmailVerificationService $mailVerificationService,
         private readonly Translator $translator,
-        private readonly AccountCreditsFormValidator $accountCreditsFormValidator
+        private readonly AccountCreditsFormValidator $accountCreditsFormValidator,
+        private readonly PassResetCache $passResetCache
     ){}
+
+    public function getCredits(int $userId) : ?AccountCredits
+    {
+        return $this->usersRepo->getAccountCredits($userId);
+    }
 
     /**
      * @return string|null New access token with verified=0 when the email
@@ -55,6 +63,9 @@ final class AccountService
             if ($form->email !== $currentCredits->email)
             {
                 $this->usersRepo->unmarkEmailVerified($userId);
+                // A reset link issued for the old address must not survive
+                // an email change.
+                $this->passResetCache->forget($userId);
 
                 // The old cookie still contains verified=1. Mint a fresh token
                 // for the same user and let the controller replace the cookie.

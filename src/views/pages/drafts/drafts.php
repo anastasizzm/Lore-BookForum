@@ -4,7 +4,7 @@
 <?php
 /*
  * drafts — страница черновиков пользователя (DR-02, DR-03, DR-08).
- * JS: filters.js (фильтры, сортировка, список и «Показать ещё» — режим data-list="drafts").
+ * JS: filters.js (фильтры, сортировка, список и Previous/Next — режим data-list="drafts").
  * Publish / Delete живут на экране редактирования: карточка ведёт туда кликом.
  */
 
@@ -170,7 +170,7 @@ $view->include('library-filters', ['mode' => 'drafts']);
       <?php $view->include('list-sort'); ?>
     </header>
 
-    <?php /* Пустое сообщение, сетка и «Показать ещё» рендерятся всегда: filters.js переключает их без перезагрузки */ ?>
+    <?php /* Пустое сообщение и сетку рендерятся всегда: filters.js переключает их без перезагрузки */ ?>
     <p class="empty-state__text" data-drafts-empty <?= empty($cards) ? '' : 'hidden' ?>><?= $tr($isEmptyAll ? 'common.drafts.none' : 'common.drafts.none_page') ?></p>
 
     <div class="grid-books drafts-grid" data-drafts-grid <?= empty($cards) ? 'hidden' : '' ?>>
@@ -179,11 +179,11 @@ $view->include('library-filters', ['mode' => 'drafts']);
       <?php endforeach; ?>
     </div>
 
-    <div class="feed-panel__load-more" data-drafts-more <?= $hasNext ? '' : 'hidden' ?>>
-      <button type="button" class="btn btn--secondary" data-drafts-load-more>
-        <?= $tr('common.common.load_more') ?>
-      </button>
-    </div>
+    <?php $view->include('list-pagination', [
+        'position' => 'bottom',
+        'hasPrev'  => $page > 1,
+        'hasNext'  => $hasNext,
+    ]); ?>
 
   </section>
 

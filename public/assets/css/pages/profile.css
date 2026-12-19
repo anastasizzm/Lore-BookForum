@@ -65,6 +65,22 @@
   flex-shrink: 0;
 }
 
+.profile-header__report {
+  margin-left: auto;
+  align-self: flex-start;
+  flex-shrink: 0;
+  color: var(--color-error);
+}
+
+.profile-header__report:hover,
+.profile-header__report:focus-visible {
+  color: var(--color-error-hover);
+}
+
+.profile-header__report + .profile-header__edit {
+  margin-left: 0;
+}
+
 /* ============================================
    POSTS
    ============================================ */

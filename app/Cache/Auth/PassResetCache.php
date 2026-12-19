@@ -9,5 +9,11 @@ interface PassResetCache
 
     public function set(int $userId, string $token, int $ttl = 300): void;
 
+    /**
+     * Atomically compare the cached token hash and delete it on match.
+     * Returns false when the entry is missing or belongs to another token.
+     */
+    public function consume(int $userId, string $expectedHash): bool;
+
     public function forget(int $userId): void;
 }

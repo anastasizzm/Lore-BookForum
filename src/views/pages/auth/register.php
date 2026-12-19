@@ -42,6 +42,8 @@ $withLang = static function (string $path) use ($langQuery): string {
       <input class="form-field__input" type="email" id="registerEmail" name="email"
              value="<?= $view->e($form['email'] ?? '') ?>"
              placeholder="<?= $tr('common.auth.email_placeholder') ?>" autocomplete="email" maxlength="254"
+             required
+             aria-required="true"
              aria-describedby="registerEmailError">
       <p class="form-field__error" id="registerEmailError" aria-live="polite"></p>
       <?php foreach (($errors['email'] ?? []) as $err): ?>
@@ -54,6 +56,8 @@ $withLang = static function (string $path) use ($langQuery): string {
       <input class="form-field__input" type="text" id="registerUsername" name="username"
              value="<?= $view->e($form['username'] ?? '') ?>"
              placeholder="<?= $tr('common.auth.username_placeholder') ?>" autocomplete="username" maxlength="30"
+             required
+             aria-required="true"
              aria-describedby="registerUsernameError">
       <p class="form-field__error" id="registerUsernameError" aria-live="polite"></p>
       <?php foreach (($errors['username'] ?? []) as $err): ?>
@@ -66,6 +70,8 @@ $withLang = static function (string $path) use ($langQuery): string {
       <input class="form-field__input" type="text" id="registerName" name="name"
              value="<?= $view->e($form['name'] ?? '') ?>"
              placeholder="<?= $tr('common.auth.name_placeholder') ?>" autocomplete="given-name" maxlength="64"
+             required
+             aria-required="true"
              aria-describedby="registerNameError">
       <p class="form-field__error" id="registerNameError" aria-live="polite"></p>
       <?php foreach (($errors['name'] ?? []) as $err): ?>
@@ -78,6 +84,8 @@ $withLang = static function (string $path) use ($langQuery): string {
       <input class="form-field__input" type="text" id="registerSurname" name="surname"
              value="<?= $view->e($form['surname'] ?? '') ?>"
              placeholder="<?= $tr('common.auth.surname_placeholder') ?>" autocomplete="family-name" maxlength="64"
+             required
+             aria-required="true"
              aria-describedby="registerSurnameError">
       <p class="form-field__error" id="registerSurnameError" aria-live="polite"></p>
       <?php foreach (($errors['surname'] ?? []) as $err): ?>
@@ -89,6 +97,8 @@ $withLang = static function (string $path) use ($langQuery): string {
       <label class="visually-hidden" for="registerPassword"><?= $tr('common.auth.password_label') ?></label>
       <input class="form-field__input" type="password" id="registerPassword" name="password"
              placeholder="<?= $tr('common.auth.password_placeholder') ?>" autocomplete="new-password" maxlength="64"
+             required
+             aria-required="true"
              aria-describedby="registerPasswordError">
       <button class="form-field__toggle" type="button"
               data-password-toggle="registerPassword"
@@ -121,6 +131,8 @@ $withLang = static function (string $path) use ($langQuery): string {
       <label class="visually-hidden" for="registerPasswordConfirm"><?= $tr('common.auth.password_repeat_label') ?></label>
       <input class="form-field__input" type="password" id="registerPasswordConfirm" name="password_confirm"
              placeholder="<?= $tr('common.auth.password_repeat_placeholder') ?>" autocomplete="new-password" maxlength="64"
+             required
+             aria-required="true"
              aria-describedby="registerPasswordConfirmError">
       <button class="form-field__toggle" type="button"
               data-password-toggle="registerPasswordConfirm"

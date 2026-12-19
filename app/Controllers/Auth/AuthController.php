@@ -42,7 +42,8 @@ final class AuthController extends Controller
 
     public function getLogin(HttpContext $c) : Response {
         $redirect = $c->query('redirect');
-        $redirectUrl = $this->internalRedirect(is_string($redirect) ? $redirect : null, $this->url->url('home'));
+        $fallback = rtrim($this->url->url('home'), '&');
+        $redirectUrl = $this->internalRedirect(is_string($redirect) ? $redirect : null, $fallback);
         return $this->render('auth/login', ['redirectUrl' => $redirectUrl]);
     }
 
@@ -75,7 +76,13 @@ final class AuthController extends Controller
     public function login(HttpContext $ctx) : Response {
         $formData = $ctx->request->body();
         $redirect = $ctx->query('redirect');
-        $redirectUrl = $this->internalRedirect(is_string($redirect) ? $redirect : null, $this->url->url('home'));
+        if (!is_string($redirect) || $redirect === '') {
+            $redirect = isset($formData['redirect']) && is_string($formData['redirect'])
+                ? $formData['redirect']
+                : null;
+        }
+        $fallback = rtrim($this->url->url('home'), '&');
+        $redirectUrl = $this->internalRedirect($redirect, $fallback);
 
         try{
             $token = $this->service->login(LoginForm::fromInput($formData));
@@ -83,13 +90,26 @@ final class AuthController extends Controller
             return $this->cookies->set($response, Constants::TOKEN_COOKIE, $token);
         }
         catch(UnauthorizedException $e){
-            return $this->render('auth/login', ['form' => $formData, 'innerMessages' => [InnerMessage::asError("Authentication failed", $e->getMessage())]]);
+            return $this->render('auth/login', [
+                'form' => $formData,
+                'redirectUrl' => $redirectUrl,
+                'innerMessages' => [InnerMessage::asError("Authentication failed", $e->getMessage())],
+            ]);
         }
         catch(ForbiddenException $e){
-            return $this->render('message', ['statusCode' => $e->getStatus(), 'message' => $e->getMessage(), 'actionUrl' => $this->url->url('login') . "?redirect=" . rawurlencode($redirectUrl), 'actionTitle' => $this->translator->t("common.drafts.continue")]);
+            return $this->render('message', [
+                'statusCode' => $e->getStatus(),
+                'message' => $e->getMessage(),
+                'actionUrl' => $this->url->url('login', query: ['redirect' => $redirectUrl]),
+                'actionTitle' => $this->translator->t("common.drafts.continue"),
+            ]);
         }
         catch(ValidationException $e){
-            return $this->render('auth/login', ['form' => $formData, 'errors' => $e->errors()]);
+            return $this->render('auth/login', [
+                'form' => $formData,
+                'redirectUrl' => $redirectUrl,
+                'errors' => $e->errors(),
+            ]);
         }
     }
 

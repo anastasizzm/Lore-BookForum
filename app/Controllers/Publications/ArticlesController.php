@@ -51,7 +51,7 @@ final class ArticlesController extends Controller
     public function list(HttpContext $context){
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $q = $context->request->query;
         $filterState = QueryParser::optionalString($q, 'f') ?? 'closed';
@@ -92,7 +92,7 @@ final class ArticlesController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $q = $context->request->query;
         $userContext = $this->usersService->loadContext($userId);
@@ -129,7 +129,7 @@ final class ArticlesController extends Controller
     public function draftList(HttpContext $context){
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $q = $context->request->query;
         $filterState = QueryParser::optionalString($q, 'f') ?? 'closed';
@@ -170,7 +170,7 @@ final class ArticlesController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $q = $context->request->query;
         $filterState = QueryParser::optionalString($q, 'f') ?? 'closed';
@@ -213,7 +213,7 @@ final class ArticlesController extends Controller
         
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $propsQ = PropertiesQuery::fromRaw("creator+genre+type+book+owner");
 
@@ -262,7 +262,7 @@ final class ArticlesController extends Controller
 
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->path]));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $content = $this->articlesService->getContent($articleId);
         $bookData = $content->getBookData();
@@ -317,7 +317,7 @@ final class ArticlesController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url('login'));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $userContext = $this->usersService->loadContext($userId);
         return $this->render('article/article-form', [
@@ -329,7 +329,7 @@ final class ArticlesController extends Controller
     {
         $userId = $context->attribute(Constants::USER_ID_ATTR);
         if (empty($userId))
-            return Response::redirect($this->url->url($this->url->url('login', query: ['redirect' => $context->request->path])));
+            return Response::redirect($this->url->url('login', query: ['redirect' => $context->request->pathWithQuery()]));
 
         $formData = $context->request->body();
         try{

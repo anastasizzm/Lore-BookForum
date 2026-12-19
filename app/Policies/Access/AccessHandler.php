@@ -11,6 +11,7 @@ use App\Constants;
 
 use App\Policies\Access\AccessRequirement;
 
+use App\Models\Access\Operations\Default\ReadOperation;
 use App\Lib\Auth\AuthorizationHandler;
 use App\Lib\Auth\Decision;
 use App\Lib\Auth\AuthorizationRequirement;
@@ -32,8 +33,12 @@ final class AccessHandler implements AuthorizationHandler
         if (empty($currentUserId))
             return Decision::unauthorized(ErrorCodes::UNAUTHORIZED, 'errors.policies.auth');
 
-        if(!$ctx->attribute(Constants::VERIFIED_ATTR))
+        $isReadRequest = in_array($ctx->request->method, ['GET', 'HEAD'], true)
+            && $requirement->operation instanceof ReadOperation;
+
+        if (!$ctx->attribute(Constants::VERIFIED_ATTR) && !$isReadRequest) {
             return Decision::forbidden(ErrorCodes::FORBIDDEN, $requirement->describe());
+        }
 
         $service = $this->container->getKeyed($requirement->getTypeKey(), AccessService::class);
 

@@ -14,6 +14,17 @@ $withLang = static function (string $path) use ($langQuery): string {
     if (preg_match('/(?:[?&])lang=/', $path)) return rtrim($path, '&');
     return $path . (str_contains($path, '?') ? '&' : '?') . 'lang=' . urlencode($langQuery);
 };
+
+// The form action must keep ?redirect=... — otherwise a POST (including a
+// failed login attempt) loses the page the user originally tried to open.
+$redirectUrl = $redirectUrl ?? '';
+$formAction = rtrim($view->url('login'), '&');
+$homeUrl = rtrim($view->url('home'), '&');
+if ($redirectUrl !== '' && $redirectUrl !== $homeUrl) {
+    $formAction .= (str_contains($formAction, '?') ? '&' : '?')
+        . 'redirect=' . rawurlencode((string) $redirectUrl);
+}
+$formAction = $withLang($formAction);
 ?>
 
 <?php $view->startBlock('title'); ?><?= $tr('common.auth.login_title') ?><?php $view->endBlock('title'); ?>
@@ -35,7 +46,7 @@ $withLang = static function (string $path) use ($langQuery): string {
   </header>
 
   <form class="login-form" id="loginForm"
-        action="<?= $view->e($withLang($view->url('login'))) ?>"
+        action="<?= $view->e($formAction) ?>"
         method="POST" novalidate>
     <?= $view->csrfField() ?>
 

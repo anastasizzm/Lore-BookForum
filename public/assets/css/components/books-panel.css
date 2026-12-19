@@ -79,6 +79,63 @@
   border-color: var(--color-primary);
 }
 
+/* Общий блок «Load more» для ленты и профиля. */
+.list-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-6);
+}
+
+.list-load-more[hidden] {
+  display: none;
+}
+
+/* Общая пагинация Library / Drafts / Saved: Previous слева, Next справа. */
+.list-pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.list-pagination--bottom {
+  margin-top: var(--space-6);
+}
+
+.list-pagination .btn {
+  min-width: 112px;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-small);
+}
+
+.list-pagination .btn:hover {
+  background: var(--color-overlay);
+}
+
+.list-pagination__next {
+  margin-left: auto;
+}
+
+.list-pagination[hidden],
+.list-pagination [hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .list-load-more {
+    margin-top: var(--space-5);
+  }
+
+  .list-pagination--bottom {
+    margin-top: var(--space-5);
+  }
+
+  .list-pagination .btn {
+    min-width: 96px;
+  }
+}
+
 .btn-icon.is-active svg path {
   fill: currentColor;
 }

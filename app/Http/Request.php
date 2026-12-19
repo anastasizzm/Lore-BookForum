@@ -51,6 +51,16 @@ final class Request
         );
     }
 
+    /** Internal path with the original query string, safe for a login redirect. */
+    public function pathWithQuery(): string
+    {
+        if ($this->query === []) {
+            return $this->path;
+        }
+
+        return $this->path . '?' . http_build_query($this->query, '', '&', PHP_QUERY_RFC3986);
+    }
+
     public function body(): array
     {
         if ($this->bodyCache !== null) {

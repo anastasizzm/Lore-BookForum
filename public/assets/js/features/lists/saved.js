@@ -21,6 +21,8 @@
   var counter = page.querySelector('[data-saved-count]');
   var empty = page.querySelector('[data-saved-empty]');
   var search = document.querySelector('input[name="q"]');
+  var pageNo = Number(page.getAttribute('data-initial-page') || 1) || 1;
+  var hasNext = page.getAttribute('data-initial-has-next') === '1';
 
   // ---------- Снятие закладки (было раньше) ----------
   document.addEventListener('save:changed', function (e) {
@@ -41,11 +43,6 @@
   // ---------- AJAX: заменяем содержимое страницы ----------
   var controller = null;
   var busy = false;
-
-  function currentUrl() {
-    // Полный URL со всеми параметрами, включая lang.
-    return location.pathname + location.search;
-  }
 
   function buildUrl(changes) {
     var url = new URL(location.href);
@@ -68,12 +65,11 @@
     var newGrid = newPage.querySelector('[data-saved-grid]');
     var newEmpty = newPage.querySelector('[data-saved-empty]');
     var newCounter = newPage.querySelector('[data-saved-count]');
-    var newPager = newPage.querySelector('.books-panel__pager');
-    var newMoreLine = newPage.querySelector('.books-panel__meta');
 
     // Грид
     if (newGrid) {
-      page.replaceChild(newGrid, grid);
+      if (grid) page.replaceChild(newGrid, grid);
+      else page.appendChild(newGrid);
       grid = newGrid;
     } else if (grid) {
       grid.replaceChildren();
@@ -89,23 +85,30 @@
     // но сама шапка при AJAX не перерисовывается — синхронизируем вручную.
     syncSortControls(newPage);
 
-    // Пагинация
-    var pager = page.querySelector('.books-panel__pager');
-    if (newPager) {
-      if (pager) pager.replaceWith(newPager);
-      else page.appendChild(newPager);
-    } else if (pager) {
-      pager.remove();
-    }
+    // Состояние Previous/Next приходит вместе с новой страницей.
+    pageNo = Number(newPage.getAttribute('data-initial-page') || 1) || 1;
+    hasNext = newPage.getAttribute('data-initial-has-next') === '1';
+    updatePager();
 
     // «Пусто» после снятия закладок
     if (newEmpty && empty) {
       empty.hidden = newEmpty.hidden;
     }
 
-    // Обновляем URL без перезагрузки
-    history.replaceState(null, '', currentUrl());
     return true;
+  }
+
+  function updatePager() {
+    var showPager = pageNo > 1 || hasNext;
+    page.querySelectorAll('.list-pagination').forEach(function (nav) {
+      nav.hidden = !showPager;
+    });
+    page.querySelectorAll('[data-saved-prev]').forEach(function (btn) {
+      btn.hidden = pageNo <= 1;
+    });
+    page.querySelectorAll('[data-saved-next]').forEach(function (btn) {
+      btn.hidden = !hasNext;
+    });
   }
 
   function syncSortControls(newPage) {
@@ -127,7 +130,7 @@
     });
   }
 
-  async function refresh(url) {
+  async function refresh(url, push) {
     if (busy) return;
     busy = true;
     if (controller) controller.abort();
@@ -140,20 +143,22 @@
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
         signal: controller.signal,
       });
-
-      if (!res.ok) {
-        // При ошибке — обычный переход, но с сохранением lang.
-        location.href = url;
-        return;
-      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
 
       var html = await res.text();
-      replacePage(html);
-      history.replaceState(null, '', url);
+      if (!replacePage(html)) throw new Error('Saved page markup is missing');
+
+      if (push) history.pushState(null, '', url);
+      else history.replaceState(null, '', url);
     } catch (e) {
       if (e.name !== 'AbortError') {
-        // Ошибка сети — просто переходим как обычно.
-        location.href = url;
+        console.error('[saved] refresh failed', e);
+        if (window.Messages && typeof window.Messages.show === 'function') {
+          var msg = window.LoreI18n
+            ? window.LoreI18n.t('errors.common.network_error')
+            : 'Network error. Try again.';
+          window.Messages.show(msg, { type: 'error' });
+        }
       }
     } finally {
       page.classList.remove('is-loading');
@@ -192,19 +197,22 @@
     refresh(url.toString());
   });
 
-  // ---------- Пагинация ----------
+  // ---------- Пагинация: Previous/Next с заменой содержимого ----------
   document.addEventListener('click', function (e) {
-    var pagerLink = e.target.closest('.books-panel__pager a');
-    if (!pagerLink) return;
-    var url = new URL(pagerLink.href, location.origin);
-
-    // Сохраняем текущий lang, если он потерян в ссылке
-    if (window.LoreI18n && LoreI18n.locale && !url.searchParams.has('lang')) {
-      url.searchParams.set('lang', LoreI18n.locale);
-    }
-
+    var prev = e.target.closest('[data-saved-prev]');
+    var next = e.target.closest('[data-saved-next]');
+    if (!prev && !next) return;
     e.preventDefault();
-    refresh(url.toString());
+
+    var target = prev ? pageNo - 1 : pageNo + 1;
+    if (target < 1 || (next && !hasNext)) return;
+
+    var url = buildUrl({ page: target > 1 ? target : null });
+    refresh(url, true);
+  });
+
+  window.addEventListener('popstate', function () {
+    refresh(location.pathname + location.search, false);
   });
 
   // ---------- Поиск (только Enter) ----------
@@ -217,4 +225,5 @@
       refresh(url);
     });
   }
+
 })();

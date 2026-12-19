@@ -322,6 +322,8 @@ if ($seoDescription === '') {
         'type'    => 'book',
         'id'      => $bookId,
         'isOwner' => $isOwnerPub,
+        'canReport' => $viewerId > 0 && !$isOwnerPub,
+        'reportLabel' => (string) $get($book, 'title', ''),
     ]); ?>
   </div>
 

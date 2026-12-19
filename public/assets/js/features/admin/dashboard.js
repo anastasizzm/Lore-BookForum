@@ -1,28 +1,34 @@
 /**
- * dashboard.js — пустое состояние админ-дашборда после проверки прав.
+ * dashboard.js — блоки и пустое состояние админ-дашборда.
  *
- * Карточки рендерятся скрытыми (hidden) с data-requires, а permissions.js
- * показывает их по правилам GET /api/system/rules. Здесь только следим,
- * чтобы при отсутствии доступных разделов появился текст, а не пустая сетка.
+ * Карточки рендерятся скрытыми с data-requires. Блоки тоже скрыты, пока
+ * внутри не появится хотя бы одна видимая карточка (fail-closed).
  */
 (function () {
   'use strict';
 
   function sync() {
-    var cards = document.querySelectorAll('[data-admin-card]');
-    if (!cards.length) return;
-
+    var blocks = document.querySelectorAll('[data-admin-block]');
     var visible = 0;
-    Array.prototype.forEach.call(cards, function (card) {
-      if (!card.hidden) visible++;
+
+    blocks.forEach(function (block) {
+      var shown = 0;
+      block.querySelectorAll('[data-admin-card]').forEach(function (card) {
+        if (!card.hidden) shown++;
+      });
+      block.hidden = shown === 0;
+      visible += shown;
     });
 
     var empty = document.querySelector('[data-admin-dashboard-empty]');
     if (empty) empty.hidden = visible > 0;
   }
 
-  document.addEventListener('permissions:applied', function (e) {
-    var target = e.target;
-    if (target && target.closest && target.closest('[data-admin-card]')) sync();
-  });
+  document.addEventListener('permissions:applied', sync);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sync);
+  } else {
+    sync();
+  }
 })();

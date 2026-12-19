@@ -13,6 +13,7 @@ import { currentLang } from '../../core/utils.js';
 export var dictApi = (function () {
   var BASE = '/api/additional/';
   var MAX_PAGES = 20;
+  var PAGE_SIZE = 25;
   var status = 'unknown';
 
   function table() { return document.querySelector('[data-dict-table]'); }
@@ -106,7 +107,11 @@ export var dictApi = (function () {
   }
 
   function queryString(query, page) {
-    var parts = ['lang=' + encodeURIComponent(currentLang()), 'page=' + page];
+    var parts = [
+      'lang=' + encodeURIComponent(currentLang()),
+      'page=' + page,
+      'ps=' + PAGE_SIZE
+    ];
     if (query) parts.push('q=' + encodeURIComponent(query));
     return '?' + parts.join('&');
   }
@@ -146,7 +151,16 @@ export var dictApi = (function () {
         var seeded = boot === null ? null : itemsFrom(boot);
         if (seeded && seeded.length) {
           setStatus('live');
-          if (hasNext(boot)) {
+          var meta = (boot && typeof boot === 'object' && boot.meta) || {};
+          var bootPage = Number(meta.page);
+          var bootPageSize = Number(meta.pageSize);
+          // Продолжать с page=2 можно только если bootstrap — это первая
+          // страница того же размера, что запрашивает fetchPages. Иначе
+          // пропустим или задвоим строки — перечитываем всё с начала.
+          if (!bootPageSize || bootPage !== 1 || bootPageSize !== PAGE_SIZE) {
+            return fetchPages(resource, '', 1, []);
+          }
+          if (meta.hasNext) {
             return fetchPages(resource, '', 2, seeded).then(function (all) { return all || seeded; });
           }
           return Promise.resolve(seeded);

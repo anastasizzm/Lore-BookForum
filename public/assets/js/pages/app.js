@@ -6,6 +6,7 @@ import { request as httpRequest } from '../core/http.js';
 import { updateSegmentIndicator } from '../features/lists/filters.js';
 import './fab.js';
 import './verify-banner.js';
+import '../features/report/report.js';
 
 document.addEventListener('DOMContentLoaded', () => {
 

@@ -103,6 +103,7 @@
         "username_format": "Username must be 3–30 characters and contain only letters, digits, and underscores",
         "token_empty": "Token is not provided",
         "email_format": "Invalid email format",
+        "email_not_registered": "No account is registered with this email",
         "mail_already_verified": "You have already verified the email"
     },
     "files": {
@@ -199,5 +200,14 @@
         "article_image_size": "The image must be up to 5 MB.",
         "article_image_failed": "Could not upload the image.",
         "publish_no_content": "The article has no text yet — add the text before publishing."
+    },
+    "reports": {
+        "self": "You cannot report yourself or your own content.",
+        "duplicate": "You already have an open report for this object.",
+        "target_invalid": "Unknown report target.",
+        "reason_invalid": "This reason is not allowed for this object.",
+        "message_len": "Message must be between :from and :to characters.",
+        "message_too_long": "Message must be up to :to characters.",
+        "already_resolved": "This report is already resolved."
     }
 }

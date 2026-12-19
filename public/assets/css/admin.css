@@ -22,6 +22,7 @@
 @import url("admin/pages/roles-dnd.css");
 @import url("admin/pages/role-create.css");
 @import url("admin/pages/users.css");
+@import url("admin/pages/reports.css");
 
 /* адаптив — ВСЕГДА последним */
 @import url("admin/responsive.css");

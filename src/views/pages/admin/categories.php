@@ -102,7 +102,12 @@ $adminBoot = static function (string $name, mixed $data): void {
     if (!is_string($json)) return;
     echo '<script type="application/json" data-admin-data="' . $name . '">' . $json . '</script>' . "\n";
 };
-$adminBoot('dictionary', $serverItems);
+if (is_array($serverItems)) {
+    $adminBoot('dictionary', [
+        'items' => $serverItems,
+        'meta'  => is_array($meta ?? null) ? $meta : null,
+    ]);
+}
 ?>
 
 <?php $view->endBlock('content'); ?>

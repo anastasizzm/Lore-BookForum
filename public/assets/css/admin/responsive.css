@@ -265,6 +265,280 @@
 
   /* Вставка роли между строками не нужна в карточном режиме */
   .admin-role-insert { display: none !important; }
+
+  /* ---------- Компактные карточки: справочники / статьи / книги / жалобы ----------
+     Вместо стопки «подпись + значение» для каждого поля собираем карточку:
+     главное значение сверху, ID/статус/тип — в углу, метаданные — строкой,
+     действия — внизу. Подписи остаются только у неоднозначных метаданных. */
+  [data-dict-table] tbody tr[data-dict-row-id],
+  [data-articles-table] tbody tr[data-article-id],
+  [data-books-table] tbody tr[data-book-id],
+  [data-reports-table] tbody tr[data-report-id] {
+    display: grid;
+    align-items: start;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+  }
+
+  [data-dict-table] tbody tr[data-dict-row-id] td,
+  [data-articles-table] tbody tr[data-article-id] td,
+  [data-books-table] tbody tr[data-book-id] td,
+  [data-reports-table] tbody tr[data-report-id] td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+  }
+
+  /* Подписи в карточках не дублируем: значение должно читаться сразу. */
+  [data-dict-table] tbody tr[data-dict-row-id] td[data-label]::before,
+  [data-articles-table] tbody tr[data-article-id] td[data-label]::before,
+  [data-books-table] tbody tr[data-book-id] td[data-label]::before,
+  [data-reports-table] tbody tr[data-report-id] td[data-label]::before {
+    display: none;
+  }
+
+  /* Справочники: переводы — главное, ID и действия — справа. */
+  [data-dict-table] tbody tr[data-dict-row-id] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "translations id"
+      "translations actions";
+  }
+  [data-dict-table] td[data-col="translations"] {
+    grid-area: translations;
+    font-weight: var(--fw-medium);
+    overflow-wrap: anywhere;
+  }
+  [data-dict-table] td[data-col="id"] {
+    grid-area: id;
+    justify-self: end;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-dict-table] td[data-col="actions"] {
+    grid-area: actions;
+    justify-self: end;
+  }
+
+  /* Статьи: заголовок — главное, ID справа сверху; автор/дата — строкой. */
+  [data-articles-table] tbody tr[data-article-id] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title id"
+      "author created"
+      "type actions";
+  }
+  [data-articles-table] td[data-col="title"] {
+    grid-area: title;
+    font-weight: var(--fw-medium);
+    overflow-wrap: anywhere;
+  }
+  [data-articles-table] td[data-col="id"] {
+    grid-area: id;
+    justify-self: end;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-articles-table] td[data-col="author"] {
+    grid-area: author;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-articles-table] td[data-col="created"] {
+    grid-area: created;
+    justify-self: end;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-articles-table] td[data-col="type"] {
+    grid-area: type;
+    align-self: center;
+  }
+  [data-articles-table] td[data-col="actions"] {
+    grid-area: actions;
+    justify-self: end;
+  }
+
+  /* Книги: то же, но вместо типа — жанр. */
+  [data-books-table] tbody tr[data-book-id] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title id"
+      "author created"
+      "genre actions";
+  }
+  [data-books-table] td[data-col="title"] {
+    grid-area: title;
+    font-weight: var(--fw-medium);
+    overflow-wrap: anywhere;
+  }
+  [data-books-table] td[data-col="id"] {
+    grid-area: id;
+    justify-self: end;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-books-table] td[data-col="author"] {
+    grid-area: author;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-books-table] td[data-col="created"] {
+    grid-area: created;
+    justify-self: end;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-books-table] td[data-col="genre"] {
+    grid-area: genre;
+    align-self: center;
+  }
+  [data-books-table] td[data-col="actions"] {
+    grid-area: actions;
+    justify-self: end;
+  }
+
+  /* Жалобы: объект — главное; автор жалобы/дата, причина/статус, действия. */
+  [data-reports-table] tbody tr[data-report-id] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "target id"
+      "reporter created"
+      "reason status"
+      "actions actions";
+  }  [data-reports-table] td[data-col="target"] {
+    grid-area: target;
+    font-weight: var(--fw-medium);
+    overflow-wrap: anywhere;
+  }
+  [data-reports-table] td[data-col="id"] {
+    grid-area: id;
+    justify-self: end;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-reports-table] td[data-col="reporter"] {
+    grid-area: reporter;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-reports-table] td[data-col="created"] {
+    grid-area: created;
+    justify-self: end;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-reports-table] td[data-col="reason"] {
+    grid-area: reason;
+    align-self: start;
+  }
+  [data-reports-table] td[data-col="status"] {
+    grid-area: status;
+    justify-self: end;
+    align-self: start;
+  }
+  [data-reports-table] td[data-col="actions"] {
+    grid-area: actions;
+    margin-top: var(--space-1);
+  }
+  [data-reports-table] td[data-col="actions"] .admin-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  /* Посты: текст — главное; публикация — контекст; автор/дата — метаданные. */
+  [data-comments-table] tbody tr[data-comment-id] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "text id"
+      "publication publication"
+      "author created"
+      "actions actions";
+    display: grid;
+    align-items: start;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+  }
+  [data-comments-table] tbody tr[data-comment-id] td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+  }
+  [data-comments-table] tbody tr[data-comment-id] td[data-label]::before {
+    display: none;
+  }
+  [data-comments-table] td[data-col="text"] {
+    grid-area: text;
+    font-weight: var(--fw-medium);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  [data-comments-table] td[data-col="id"] {
+    grid-area: id;
+    justify-self: end;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-comments-table] td[data-col="publication"] {
+    grid-area: publication;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+    overflow-wrap: anywhere;
+  }
+  [data-comments-table] td[data-col="author"] {
+    grid-area: author;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-comments-table] td[data-col="created"] {
+    grid-area: created;
+    justify-self: end;
+    color: var(--color-text-muted);
+    font-size: var(--fs-small);
+  }
+  [data-comments-table] td[data-col="actions"] {
+    grid-area: actions;
+    margin-top: var(--space-1);
+  }
+  [data-comments-table] td[data-col="actions"] .admin-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  [data-comments-table] tbody tr[data-comment-id] td[data-col="publication"]::before,
+  [data-comments-table] tbody tr[data-comment-id] td[data-col="author"]::before,
+  [data-comments-table] tbody tr[data-comment-id] td[data-col="created"]::before {
+    content: attr(data-label) ": ";
+    display: inline;
+    margin: 0;
+    font-size: inherit;
+    font-weight: var(--fw-regular);
+    line-height: inherit;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--color-text-muted);
+  }
+
+  /* Метаданные показываем с компактной подписью в строку, а не блоком. */
+  [data-articles-table] tbody tr[data-article-id] td[data-col="author"]::before,
+  [data-articles-table] tbody tr[data-article-id] td[data-col="created"]::before,
+  [data-books-table] tbody tr[data-book-id] td[data-col="author"]::before,
+  [data-books-table] tbody tr[data-book-id] td[data-col="created"]::before,
+  [data-reports-table] tbody tr[data-report-id] td[data-col="reporter"]::before,
+  [data-reports-table] tbody tr[data-report-id] td[data-col="created"]::before {
+    content: attr(data-label) ": ";
+    display: inline;
+    margin: 0;
+    font-size: inherit;
+    font-weight: var(--fw-regular);
+    line-height: inherit;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--color-text-muted);
+  }
 }
 
 /* ---------- Тулбар на телефонах и планшетах ---------- */
@@ -353,6 +627,12 @@
   }
 
   [data-dict-table] tbody tr[data-dict-row-id] {
+    gap: var(--space-2);
+  }
+
+  [data-articles-table] tbody tr[data-article-id],
+  [data-books-table] tbody tr[data-book-id],
+  [data-reports-table] tbody tr[data-report-id] {
     gap: var(--space-2);
   }
 

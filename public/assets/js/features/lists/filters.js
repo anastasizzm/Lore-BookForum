@@ -357,15 +357,15 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
   // Общая модель списка (library / profile / drafts).
   // Фильтры, табы, сортировка, поиск и Reset меняют список ОДНИМ запросом
   // в API без перезагрузки страницы. Режим задаёт data-list на .books-panel:
-  //   library — /books, /articles                (пагинация ссылками)
-  //   profile — /users/{id}/books|articles       (пагинация ссылками, +автор)
-  //   drafts  — /drafts, книги+статьи вместе     («Показать ещё»)
+  //   library — /books, /articles                (Previous/Next, AJAX)
+  //   profile — /users/{id}/books|articles       («Load more», +автор)
+  //   drafts  — /drafts, книги+статьи вместе     (Previous/Next, AJAX)
   // Данные уже показанной выборки (в т.ч. SSR) кладутся в кэш —
   // возврат на неё идёт без запроса.
   // ============================================
   const LIST_KEYS    = ['q', 'genre', 'category', 'p_status', 'isbn', 'doi', 'type', 'sort', 'ctype'];
   const FORWARD_KEYS = LIST_KEYS.concat(['lang']);
-  const PAGER_KEYS   = LIST_KEYS.concat(['f', 'lang']);
+
   const RESET_KEYS   = ['genre', 'category', 'p_status', 'isbn', 'doi', 'series', 'type', 'sort', 'ctype'];
   const GROUP_KEYS   = ['ctype'];
 
@@ -507,28 +507,6 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
     '</article>';
   }
 
-  function pagerHref(url, page) {
-    const q = new URLSearchParams();
-    PAGER_KEYS.forEach(function (k) {
-      const v = url.searchParams.get(k);
-      if (v) q.set(k, v);
-    });
-    if (page > 1) q.set('page', String(page));
-    return '?' + q.toString();
-  }
-
-  // Пагинация остаётся обычными <a href> (как в library-list.php / profile-publications.php)
-  function buildPager(url, page, hasNext) {
-    if (page <= 1 && !hasNext) return '';
-    const prev = tOr('library.prev', tOr('common.prev', 'Previous'));
-    const next = tOr('library.next', tOr('common.next', 'Next'));
-    const aria = tOr('library.pagination', tOr('common.pagination', 'Pagination'));
-    let html = '<nav class="books-panel__pager" aria-label="' + escapeHtml(aria) + '">';
-    if (page > 1)  html += '<a class="btn btn--secondary" href="' + escapeHtml(pagerHref(url, page - 1)) + '">' + escapeHtml(prev) + '</a>';
-    if (hasNext)   html += '<a class="btn btn--secondary" href="' + escapeHtml(pagerHref(url, page + 1)) + '">' + escapeHtml(next) + '</a>';
-    return html + '</nav>';
-  }
-
   function setupLibraryAjax() {
     const root = document.querySelector('.books-panel');
     if (!root) return;
@@ -540,14 +518,17 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
 
     const isDrafts   = mode === 'drafts';
     const isArticles = path.indexOf('/articles') !== -1;
+    // Library и Drafts используют общие Previous/Next. Профиль пока
+    // остаётся на «Load more».
+    const usePager   = mode === 'library' || mode === 'drafts';
 
     const grid = isDrafts ? root.querySelector('[data-drafts-grid]') : root.querySelector('.grid-books');
     if (!grid) return;
     const emptyState = isDrafts ? root.querySelector('[data-drafts-empty]') : root.querySelector('.empty-state');
     const countEl    = isDrafts ? root.querySelector('[data-drafts-count]') : root.querySelector('.books-panel__meta span');
     const plusEl     = isDrafts ? root.querySelector('[data-drafts-plus]')  : null;
-    const moreWrap   = isDrafts ? root.querySelector('[data-drafts-more]')  : null;
-    const moreBtn    = isDrafts ? root.querySelector('[data-drafts-load-more]') : null;
+    const moreWrap   = usePager ? null : root.querySelector('[data-list-more]');
+    const moreBtn    = usePager ? null : root.querySelector('[data-list-load-more]');
 
     // профиль: чьи публикации + как называется параметр в API
     const userId    = root.dataset.listUser || '';
@@ -598,7 +579,13 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
 
     function keyFor(url) {
       const pairs = [];
-      url.searchParams.forEach(function (v, k) { if (k !== 'f' && k !== 'sort') pairs.push(k + '=' + v); });
+      url.searchParams.forEach(function (v, k) {
+        if (k === 'f' || k === 'sort') return;
+        // Для Previous/Next страница — часть состояния списка.
+        // У профиля с «Load more» страница в ключ не входит.
+        if (k === 'page' && !usePager) return;
+        pairs.push(k + '=' + v);
+      });
       pairs.push('sort=' + sortOf(url));
       return url.pathname + '?' + pairs.sort().join('&');
     }
@@ -624,39 +611,55 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
     let moreState = {
       page: Number(root.dataset.initialPage || 1) || 1,
       hasNext: root.dataset.initialHasNext === '1',
+      pageSize: Number(root.dataset.initialPageSize || 0) || 0,
     };
 
     function snapshot() {
-      const pager = root.querySelector('.books-panel__pager');
       return {
         grid:    grid.innerHTML,
         empty:   grid.hidden,
-        count:   countEl ? countEl.textContent : '0',
-        pager:   pager ? pager.outerHTML : '',
         page:    moreState.page,
         hasNext: moreState.hasNext,
+        pageSize: moreState.pageSize,
       };
     }
 
-    function updateDraftsMeta() {
-      if (countEl) countEl.textContent = String(grid.children.length);
+    function updatePager() {
+      const showPager = moreState.page > 1 || moreState.hasNext;
+      root.querySelectorAll('.list-pagination').forEach(function (nav) {
+        nav.hidden = !showPager;
+      });
+      root.querySelectorAll('[data-list-prev]').forEach(function (btn) {
+        btn.hidden = moreState.page <= 1;
+      });
+      root.querySelectorAll('[data-list-next]').forEach(function (btn) {
+        btn.hidden = !moreState.hasNext;
+      });
+    }
+
+    function updateListMeta() {
+      if (countEl) {
+        if (usePager && isDrafts && moreState.pageSize) {
+          countEl.textContent = String((moreState.page - 1) * moreState.pageSize + grid.children.length);
+        } else {
+          countEl.textContent = String(grid.children.length);
+        }
+      }
       if (plusEl) plusEl.hidden = !moreState.hasNext;
-      if (moreWrap) moreWrap.hidden = !moreState.hasNext;
+      if (usePager) updatePager();
+      else if (moreWrap) moreWrap.hidden = !moreState.hasNext;
     }
 
     function render(state) {
       grid.innerHTML = state.grid;
       grid.hidden = !!state.empty;
       if (emptyState) emptyState.hidden = !state.empty;
-      if (isDrafts) {
-        moreState = { page: state.page, hasNext: state.hasNext };
-        updateDraftsMeta();
-        return;
-      }
-      if (countEl) countEl.textContent = state.count;
-      const old = root.querySelector('.books-panel__pager');
-      if (old) old.remove();
-      if (state.pager) grid.insertAdjacentHTML('afterend', state.pager);
+      moreState = {
+        page: state.page,
+        hasNext: state.hasNext,
+        pageSize: state.pageSize || moreState.pageSize,
+      };
+      updateListMeta();
     }
 
     // ---------- синхронизация контролов с URL ----------
@@ -800,7 +803,11 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
       }
       const items = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : (Array.isArray(data.data) ? data.data : []));
       items.forEach(function (it) { it.__kind = src.kind; });
-      return { items: items, hasNext: !!(data.meta && data.meta.hasNext) };
+      return {
+        items: items,
+        hasNext: !!(data.meta && data.meta.hasNext),
+        pageSize: Number(data.meta && data.meta.pageSize) || 0,
+      };
     }
 
     function dateOf(it) { return Date.parse(it.updatedAt || it.createdAt || '') || 0; }
@@ -815,7 +822,12 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
 
       let items = [];
       let hasNext = false;
-      ok.forEach(function (r) { items = items.concat(r.items); if (r.hasNext) hasNext = true; });
+      let pageSize = 0;
+      ok.forEach(function (r) {
+        items = items.concat(r.items);
+        if (r.hasNext) hasNext = true;
+        if (!pageSize && r.pageSize) pageSize = r.pageSize;
+      });
 
       // Профиль: если API не понял параметр автора и вернул чужое — не показываем, уходим на обычную загрузку
       if (mode === 'profile') {
@@ -846,10 +858,9 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
       return {
         grid:    items.map(function (it) { return renderItem(it, ctx); }).join(''),
         empty:   items.length === 0,
-        count:   String(items.length),
-        pager:   isDrafts ? '' : buildPager(url, page, hasNext),
         page:    page,
         hasNext: hasNext,
+        pageSize: pageSize,
       };
     }
 
@@ -882,7 +893,11 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
         ctl = new AbortController();
         setBusy(true);
         try {
-          const page = isDrafts ? 1 : (Number(targetUrl.searchParams.get('page')) || 1);
+          // Library/Drafts листаются Previous/Next по ?page=N.
+          // Фильтры/сортировка/поиск сбрасывают страницу в URL, поэтому
+          // для них получается первая страница. Профиль — всегда page 1
+          // и догрузка через «Load more».
+          const page = usePager ? (Number(targetUrl.searchParams.get('page')) || 1) : 1;
           state = await load(targetUrl, page, ctl.signal);
         } catch (e) {
           if (myTicket !== ticket || (e && e.name === 'AbortError')) return; // запустили более новый
@@ -912,10 +927,25 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
       document.dispatchEvent(new CustomEvent('library:updated', { detail: { mode: mode, url: targetUrl.toString() } }));
     }
 
-    // «Показать ещё» (черновики)
+    // Previous/Next: заменяем содержимое списка, без перезагрузки страницы.
+    let pagerBusy = false;
+    async function goToPage(page) {
+      if (!usePager || pagerBusy || page < 1) return;
+      const url = new URL(window.location.href);
+      if (page > 1) url.searchParams.set('page', String(page));
+      else url.searchParams.delete('page');
+      pagerBusy = true;
+      try {
+        await go(url, true);
+      } finally {
+        pagerBusy = false;
+      }
+    }
+
+    // «Load more» для профиля: следующая страница добавляется в конец.
     let moreBusy = false;
     async function more() {
-      if (!isDrafts || moreBusy || !moreState.hasNext) return;
+      if (usePager || moreBusy || !moreState.hasNext) return;
       moreBusy = true;
       root.classList.add('is-loading');
       if (moreBtn) moreBtn.setAttribute('disabled', 'disabled');
@@ -928,7 +958,7 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
         grid.hidden = false;
         if (emptyState) emptyState.hidden = true;
         moreState = { page: next, hasNext: r.hasNext };
-        updateDraftsMeta();
+        updateListMeta();
       } catch (e) {
         console.error('[filters] load more failed', e);
         notify(e && e.fromServer ? e.message : tFilter('errors.common.network_error'));
@@ -964,6 +994,18 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
       const t = e.target;
       if (!(t instanceof Element)) return;
 
+      const pagerBtn = t.closest('[data-list-prev], [data-list-next]');
+      if (pagerBtn && root.contains(pagerBtn)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!usePager) return;
+        const page = pagerBtn.hasAttribute('data-list-prev')
+          ? moreState.page - 1
+          : moreState.page + 1;
+        goToPage(page);
+        return;
+      }
+
       const reset = t.closest('[data-filter-reset]');
       if (reset && reset.closest('[data-filter-panel]')) {
         e.preventDefault();
@@ -991,11 +1033,20 @@ document.querySelectorAll('[data-filter-panel] .tab').forEach(tab => {
       more: more,
     };
 
+    // Старые ссылки ?page=N у профиля (он на «Load more»): начинаем с page 1.
+    const legacyPage = !usePager && (Number(startUrl.searchParams.get('page')) || 1) > 1;
+    if (legacyPage) {
+      const clean = new URL(startUrl.toString());
+      clean.searchParams.delete('page');
+      history.replaceState(null, '', clean.pathname + clean.search);
+    }
+
     // Профиль и черновики: SSR мог не учесть параметры из URL — один раз освежаем список запросом
     if (root.dataset.listHydrate !== undefined) {
-      const hasParams = LIST_KEYS.some(function (k) { return !!startUrl.searchParams.get(k); }) ||
-                        (!isDrafts && (Number(startUrl.searchParams.get('page')) || 1) > 1);
+      const hasParams = LIST_KEYS.some(function (k) { return !!startUrl.searchParams.get(k); }) || legacyPage;
       if (hasParams) go(startUrl, false, true);
+    } else if (legacyPage) {
+      go(startUrl, false, true);
     }
   }
 

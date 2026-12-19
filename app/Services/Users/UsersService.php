@@ -134,6 +134,16 @@ final class UsersService
         }
     }
 
+    /**
+     * Инвалидирует все ранее выданные JWT пользователя через token blocker.
+     * Текущая сессия администратора тоже завершится, если он выйдет из всех
+     * сессий самому себе.
+     */
+    public function logoutAll(int $userId) : void
+    {
+        $this->tokenResetService->resetFromUser($userId);
+    }
+
     public function editProfile(int $userId, ProfileForm $form)
     {
         $errorBag = $this->profileFormValidator->validateOne($form);

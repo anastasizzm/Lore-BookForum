@@ -12,7 +12,7 @@ var COLS = 6;
 
 var commentsList = {
   tbody: null, status: null, count: null, search: null, more: null,
-  query: '', page: 1, ps: 20, total: null, hasMore: false,
+  query: '', page: 1, ps: 25, total: null, hasMore: false,
   items: [], seq: 0, loading: false
 };
 
@@ -165,7 +165,9 @@ function load(reset) {
   if (st.more) st.more.disabled = true;
   setStatus(tx('admin.comments_loading', 'Loading comments…'));
 
-  var qs = 'page=' + st.page + '&ps=' + st.ps + (st.query ? '&q=' + encodeURIComponent(st.query) : '');
+  var qs = 'page=' + st.page + '&ps=' + st.ps +
+    '&include=creator%2Bpublication' +
+    (st.query ? '&q=' + encodeURIComponent(st.query) : '');
   return apiFetch('GET', '/api/posts?' + qs).then(function (r) {
     if (seq !== st.seq) return;
     st.loading = false;
@@ -173,6 +175,7 @@ function load(reset) {
 
     var parsed = r.ok ? parse(r.data) : null;
     if (!parsed) {
+      if (!reset) st.page = Math.max(1, st.page - 1);
       setStatus(tx('admin.comments_load_error', 'Failed to load comments') + ': ' +
         (r.ok ? tx('errors.common.server_error', 'Server error. Please try again later.') : apiError(r)));
       if (reset) { st.items = []; st.total = null; st.hasMore = false; render(); }

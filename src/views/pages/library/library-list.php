@@ -3,7 +3,7 @@ $view->extends('main');
 $tr = fn(string $key, array $p = []): string => $view->e($view->t($key, $p));
 
 // Карточки и мета приходят из контроллера роута /books или /articles.
-// Никаких догрузок через API на этой странице — всё в SSR.
+// Первая страница — SSR; Previous/Next листают страницы через API (filters.js).
 $items = $items ?? [];
 $meta  = $meta  ?? [];
 
@@ -88,16 +88,12 @@ foreach ($sort_options as $key => $text) {
     ];
 }
 
-// Ссылки пагинации — обычные <a href>, страница перезагружается роутом.
-$linkWithPage = static function (int $to) use ($preserved): string {
-    $q = $preserved;
-    if ($to > 1) $q['page'] = $to; else unset($q['page']);
-    $qs = http_build_query($q);
-    return '?' . $qs;
-};
 ?>
 
-<section class="books-panel" data-list="library">
+<section class="books-panel"
+         data-list="library"
+         data-initial-page="<?= $initialPage ?>"
+         data-initial-has-next="<?= $initialHasNext ? '1' : '0' ?>">
 
   <div hidden data-csrf><?= $view->csrfField() ?></div>
 
@@ -166,20 +162,11 @@ $linkWithPage = static function (int $to) use ($preserved): string {
     <?php endforeach; ?>
   </div>
 
-  <?php if ($initialPage > 1 || $initialHasNext): ?>
-    <nav class="books-panel__pager" aria-label="<?= $tr('common.library.pagination') ?>">
-      <?php if ($initialPage > 1): ?>
-        <a class="btn btn--secondary" href="<?= $view->e($linkWithPage($initialPage - 1)) ?>">
-          <?= $tr('common.library.prev') ?>
-        </a>
-      <?php endif; ?>
-      <?php if ($initialHasNext): ?>
-        <a class="btn btn--secondary" href="<?= $view->e($linkWithPage($initialPage + 1)) ?>">
-          <?= $tr('common.library.next') ?>
-        </a>
-      <?php endif; ?>
-    </nav>
-  <?php endif; ?>
+  <?php $view->include('list-pagination', [
+      'position' => 'bottom',
+      'hasPrev'  => $initialPage > 1,
+      'hasNext'  => $initialHasNext,
+  ]); ?>
 
 </section>
 

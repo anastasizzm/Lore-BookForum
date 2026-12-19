@@ -277,11 +277,13 @@ import { setLikedUI } from '../../core/likes.js';
     var own = !!(Number(authorId) && Number(authorId) === myId());
     var del = one('[data-c-delete]', wrap);
     if (del) del.hidden = !own;
-    // Меню показываем только автору И только у живого узла: у удалённого
-    // комментария меню скрыто, но у его ответов остаётся своим.
+    // Пункт жалобы есть только у постов и доступен всем, кроме автора.
+    var report = one('[data-c-report]', wrap);
+    if (report) report.hidden = own;
+    // Меню показываем автору (удаление) или всем остальным (жалоба).
     var owner = ownerOf(wrap);
     var deleted = !!(owner && owner.dataset && owner.dataset.deleted === '1');
-    wrap.hidden = deleted || !own;
+    wrap.hidden = deleted || (!own && !report);
   }
 
   function syncOwnMenu(node, authorId) {

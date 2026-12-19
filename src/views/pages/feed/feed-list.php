@@ -171,9 +171,10 @@ if ($cuInitials === '') {
     </div>
 
     <?php if (($meta['hasNext'] ?? false)): ?>
-      <div class="feed-panel__load-more">
-        <a href="?page=<?= ($meta['page'] ?? 1) + 1 ?><?= !empty($searchQuery) ? '&q=' . urlencode($searchQuery) : '' ?>"
-           class="btn btn--secondary"><?= $tr('common.common.load_more') ?></a>
+      <div class="feed-panel__load-more list-load-more">
+        <button type="button" class="btn btn--secondary" data-feed-load-more>
+          <?= $tr('common.common.load_more') ?>
+        </button>
       </div>
     <?php endif; ?>
   </div>

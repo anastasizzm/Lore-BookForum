@@ -15,6 +15,7 @@ import { closeRoleDd, closeRoleModal, ddEl, isRoleDdOpen, isRoleOpen, openRoleAt
 import { findRole, roleState } from '../features/roles/state.js';
 import { deleteRole } from '../features/roles/table.js';
 import { blockUser, unblockUser } from '../features/users/block.js';
+import { logoutAllUser } from '../features/users/logout-all.js';
 
 document.addEventListener('click', function (e) {
   if (!e.target || !e.target.closest) return;
@@ -126,6 +127,9 @@ document.addEventListener('click', function (e) {
 
   var unblockBtn = e.target.closest('[data-admin-unblock]');
   if (unblockBtn && !unblockBtn.disabled) { unblockUser(unblockBtn); return; }
+
+  var logoutAllBtn = e.target.closest('[data-admin-logout-all]');
+  if (logoutAllBtn && !logoutAllBtn.disabled) { logoutAllUser(logoutAllBtn); return; }
 
   var deleteBtn = e.target.closest('[data-admin-delete]');
   if (deleteBtn) deleteComment(deleteBtn);

@@ -25,6 +25,12 @@ final class BookFormValidator extends PublicationFormValidator
     {
         $ok = parent::validate($item, $bag);
 
+        if ($item->categoryId < 1)
+        {
+            $bag->add('categoryId', [$this->translator->t("errors.common.min", [':value' => 1])]);
+            $ok = false;
+        }
+
         $ok &= $this->checkStrings($bag, $item->publisher, 1, self::PUBLISHER_MAX_LEN, 'publisher');
 
         if ($item->pages < 1){
